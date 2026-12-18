@@ -65,7 +65,7 @@ a{color:var(--acc)}
 <body>
 <header class="band">
 <h1>Gene Circuit Lab</h1>
-<p class="sub">Genes switch each other on and off. Wire a few together and you get memory, clocks and decision-making with no brain anywhere in sight. Four classic models, from smooth differential equations to on/off logic.</p>
+<p class="sub">Genes switch each other on and off. Wire a few together and you get memory, clocks and decision-making with no brain anywhere in sight. Classic models from smooth differential equations to on/off logic, and a gene circuit that learns like Pavlov's dogs.</p>
 </header>
 
 <main class="band" style="padding-top:0">
@@ -74,6 +74,7 @@ a{color:var(--acc)}
   <button role="tab" aria-selected="false" aria-controls="p-repress" id="t-repress">Repressilator</button>
   <button role="tab" aria-selected="false" aria-controls="p-chain" id="t-chain">Feedback chains</button>
   <button role="tab" aria-selected="false" aria-controls="p-bool" id="t-bool">Boolean networks</button>
+  <button role="tab" aria-selected="false" aria-controls="p-mem" id="t-mem">Memory and conditioning</button>
 </div>
 
 <!-- TOGGLE -->
@@ -229,6 +230,66 @@ dxₖ/dt = xₖ₋₁ − xₖ   (k = 2…N)</div><div class="lbl" style="margin
   <div><h2>Kauffman's random networks</h2><p>In 1969 Stuart Kauffman asked what a genome would do if its wiring were random. Give each of N genes K random inputs and a random logic rule, update everything at once, and the finite state space guarantees the network ends on a fixed point or a cycle. He suggested these attractors correspond to cell types.</p></div>
   <div><h2>Order, chaos and the edge between</h2><p>With K = 1 the networks are frozen: a flipped gene changes almost nothing downstream. With K ≥ 3 they are chaotic: one flip spreads through the network and cycles can be very long. K = 2 sits at the critical boundary, where small changes propagate but don't explode. Watch the orange cells in the space-time plot as you change K. Kauffman argued that real regulatory networks are tuned near this edge.</p></div>
   <div><h2>How this links to Levin</h2><p>The "memory" in Levin's gene-network papers lives here too: a stimulus that pushes the state into a different basin can leave a lasting change after it ends, with no change to the wiring. Attractor landscapes, whether from Boolean logic or from the toggle switch's ODEs, are the common language.</p></div>
+</div>
+</div>
+</section>
+
+<!-- MEMORY -->
+<section class="panel" id="p-mem" role="tabpanel" aria-labelledby="t-mem" hidden>
+<div class="row" style="margin-bottom:10px">
+  <button id="mm-pav" aria-pressed="true">Pavlov's gene circuit</button>
+  <button id="mm-search" aria-pressed="false">Search random networks for memory</button>
+</div>
+<div id="pav-ui">
+<div class="layout">
+  <div class="plots">
+    <div class="plot wide"><div class="t">Training record <span id="pv-now"></span></div><canvas id="pv-time" height="260"></canvas>
+      <div class="key"><span><i style="background:var(--c3)"></i>R: response gene</span><span><i style="background:var(--c1)"></i>M: memory gene</span><span><i style="background:var(--mut)"></i>E: extinction inhibitor (dashed)</span><span>bars: <b style="color:var(--c2)">bell</b> = CS, <b style="color:#b8860b">food</b> = UCS</span></div></div>
+    <div class="plot"><div class="t">The memory switch <span>how fast M changes, at rest</span></div><canvas id="pv-land" height="280"></canvas>
+      <div class="key"><span>● stable ○ tipping point</span><span><i style="background:var(--c3)"></i>M now</span></div></div>
+    <div class="plot"><div class="t">The circuit</div><canvas id="pv-net" height="280"></canvas>
+      <div class="key"><span><i style="background:var(--good)"></i>activates</span><span><i style="background:var(--bad)"></i>represses</span><span>&amp; = needs both</span></div></div>
+  </div>
+  <aside class="side">
+    <div class="card"><div class="status" id="pv-status"></div><div class="lbl" id="pv-sub"></div></div>
+    <div class="card">
+      <h3>Present a stimulus</h3>
+      <div class="row" style="margin-bottom:8px"><button id="pv-bell">Ring the bell</button><button id="pv-food">Give food</button><button id="pv-both">Bell + food</button></div>
+      <div class="row" style="margin-bottom:10px"><button id="pv-rest">Long rest</button><button id="pv-reset">Reset</button></div>
+      <h3>Run a whole experiment</h3>
+      <div class="row" style="margin-bottom:6px"><button id="pv-exp">Pavlov's experiment</button><button id="pv-ctrl">Unpaired control</button><button id="pv-ext">Extinction</button></div>
+      <div class="slider" style="margin-top:8px"><span>Speed</span><b id="v-pv-sp"></b><input type="range" id="pv-sp" min="1" max="8" step="1" value="3"></div>
+    </div>
+    <div class="card"><h3>Lab notebook</h3><div id="pv-log" style="font:12px/1.5 ui-monospace,Menlo,monospace;max-height:220px;overflow:auto"></div></div>
+  </aside>
+</div>
+<div class="prose">
+  <div><h2>Classical conditioning in a gene circuit</h2><p>Pavlov's dogs salivated at food (the unconditioned stimulus, UCS) but not at a bell (the neutral, later conditioned, stimulus, CS). After the bell had been rung at feeding time a few times, the bell alone made them salivate. Biswas, Manicka, Hoel and Levin (<i>iScience</i> 2021) asked whether gene regulatory networks can do the same thing, treating three genes as the food, the bell and the response, and stimulating them by clamping their activity on.</p><p>They tested published Boolean models of real gene networks and found several kinds of memory, including this associative kind in a few of them, with memory overall more common than in random networks. A follow-up (Biswas, Clawson and Levin, 2022) found the same in continuous ODE models of real pathways.</p></div>
+  <div><h2>How this circuit learns</h2><p>This is a small circuit I designed to show the mechanism, not one of the networks from those papers. The memory gene M is a self-activating switch with two stable states, like half of the toggle switch. M is only produced when bell and food arrive together, so one pairing nudges it up but not past the tipping point, and between trials it slides back. Pair them again before it decays and M crosses the tipping point and stays on. With M on, the bell can now drive the response gene R by itself.</p><p>Nothing in the wiring changes. The learning is entirely a move from one attractor to another, which is exactly the point Levin's group makes.</p></div>
+  <div><h2>Controls and extinction</h2><p>The unpaired control presents the bell and food the same number of times but never together. M never moves, so the bell still does nothing: it is the pairing that matters, not mere exposure.</p><p>Ringing the bell without food slowly builds up an inhibitor E that pushes M back down. In animals extinction is also thought to be new inhibitory learning rather than erasure. Here E decays during a long rest, but by then M has fallen back into its off state, so the response doesn't spontaneously return as it often does in animals: a reminder that this is a cartoon of the idea, not a model of a brain.</p></div>
+</div>
+</div>
+
+<div id="search-ui" hidden>
+<div class="layout">
+  <div class="plots">
+    <div class="plot wide"><div class="t">What the search found <span id="sr-sum"></span></div><div id="sr-bars" class="bars"></div><div class="lbl" id="sr-prog" style="margin-top:6px"></div></div>
+    <div class="plot wide"><div class="t">An associative memory found by the search <span id="sr-ex-t"></span></div><canvas id="sr-ex" height="310"></canvas><div class="lbl">Each pre-test starts from the resting state (the black lines). Clamped genes are held on for 8 steps; unlabelled stretches are the network settling.</div></div>
+  </div>
+  <aside class="side">
+    <div class="card"><div class="status" id="sr-status">Ready to search</div><div class="lbl" id="sr-sub">Each network is run through the same protocol for every choice of food, bell and response gene.</div></div>
+    <div class="card">
+      <div class="slider"><span>N: genes per network</span><b id="v-sr-N"></b><input type="range" id="sr-N" min="5" max="12" step="1" value="10"></div>
+      <div class="slider"><span>K: inputs per gene</span><b id="v-sr-K"></b><input type="range" id="sr-K" min="1" max="4" step="1" value="3"></div>
+      <div class="slider"><span>Networks to test</span><b id="v-sr-M"></b><input type="range" id="sr-M" min="100" max="5000" step="100" value="2000"></div>
+      <div class="row" style="margin-top:6px"><button id="sr-go">Run search</button><button id="sr-stop">Stop</button></div>
+    </div>
+    <div class="card"><h3>The protocol</h3><div class="lbl">Start at rest with food, bell and response all off. Check that food (clamped on for 8 steps) switches the response on, and that the response stays off throughout the bell. Then clamp food and bell on together, let the network settle for 30 steps, and ring the bell alone. If the response now comes on, compare with an unpaired control: food then bell, never together. Only if the control fails does it count as associative. Every relaxation must settle to a steady state, or that test is skipped.</div></div>
+  </aside>
+</div>
+<div class="prose">
+  <div><h2>Memory is rare in random wiring</h2><p>Most random networks either do nothing interesting or simply stay switched on after the food, a lasting response to a single stimulus. True associative memory, where the pairing is what matters, turns up in only a small fraction of random networks, rising as you add inputs per gene. Levin's group found memory of all kinds more common in models of real gene networks than in comparable random ones, and took that as a sign that evolution may have favoured it.</p></div>
+  <div><h2>The categories</h2><ul><li><b>Lasting response</b>: food alone leaves the response switched on.</li><li><b>Pairing memory</b>: food and bell together leave it switched on.</li><li><b>Transfer</b>: after training the bell works, but it also works after the unpaired control, so the pairing wasn't needed.</li><li><b>Associative</b>: the bell works only after real pairing.</li></ul><p>These follow the spirit of the categories in the 2021 paper. The exact timings here are my own choices.</p></div>
 </div>
 </div>
 </section>
@@ -737,18 +798,270 @@ function boolMode(m) {
 }
 $('bm-yeast').onclick = () => boolMode('yeast'); $('bm-rbn').onclick = () => boolMode('rbn');
 
+/* ================= MEMORY: PAVLOV ODE ================= */
+const PV = {a: 0.14, b: 1, K: 0.5, d: 0.8, f: 0.02, dl: 0.015, KM: 0.6, T: 3, ITI: 6,
+  u: 0, c: 0, M: 0, R: 0, E: 0, t: 0, hist: [], queue: [], cur: null, log: [], trials: 0, sp: 3, bars: []};
+const hh = x => { const x4 = Math.pow(Math.max(x, 0), 4); return x4 / (0.0625 + x4); };
+function pvStepODE(U, C, dt) {
+  PV.u += (U - PV.u) / 0.2 * dt; PV.c += (C - PV.c) / 0.2 * dt;
+  const hu = hh(PV.u), hc = hh(PV.c), M = PV.M;
+  const dM = PV.a * hu * hc + PV.b * M * M / (PV.K * PV.K + M * M) - PV.d * M - PV.E * M;
+  const dE = PV.f * hc * (1 - hu) - PV.dl * PV.E;
+  const g = Math.pow(M, 4) / (Math.pow(PV.KM, 4) + Math.pow(M, 4));
+  PV.M = Math.max(0, M + dM * dt); PV.E = Math.max(0, PV.E + dE * dt);
+  PV.R += (1 - (1 - hu) * (1 - hc * g) - PV.R) / 0.3 * dt;
+}
+function pvEnqueue(items) { PV.queue.push(...items); }
+const pvTrial = (kind, label) => [{dur: PV.T, U: kind !== 'bell' ? 1 : 0, C: kind !== 'food' ? 1 : 0, kind, label}, {dur: PV.ITI, U: 0, C: 0, kind: 'rest'}];
+function pvAdvance(dtTotal) {
+  const dt = 0.01; let left = dtTotal;
+  while (left > 1e-9) {
+    if (!PV.cur && PV.queue.length) { PV.cur = {...PV.queue.shift(), start: PV.t, peak: 0}; if (PV.cur.kind !== 'rest') PV.bars.push({kind: PV.cur.kind, start: PV.t, end: PV.t + PV.cur.dur}); }
+    const U = PV.cur ? PV.cur.U : 0, C = PV.cur ? PV.cur.C : 0;
+    const step = PV.cur ? Math.min(dt, PV.cur.start + PV.cur.dur - PV.t) : dt;
+    pvStepODE(U, C, Math.max(step, 1e-6)); PV.t += step; left -= step;
+    if (PV.cur) {
+      PV.cur.peak = Math.max(PV.cur.peak, PV.R);
+      if (PV.t >= PV.cur.start + PV.cur.dur - 1e-9) {
+        if (PV.cur.kind !== 'rest') {
+          PV.trials++;
+          const names = {bell: 'Bell', food: 'Food', both: 'Bell + food'};
+          PV.log.unshift({n: PV.trials, what: names[PV.cur.kind], resp: PV.cur.peak > 0.5, peak: PV.cur.peak, label: PV.cur.label});
+          if (PV.log.length > 60) PV.log.pop();
+        }
+        PV.cur = null;
+      }
+    }
+    if (Math.round(PV.t * 100) % 10 === 0) { PV.hist.push([PV.t, PV.R, PV.M, PV.E]); }
+  }
+  while (PV.hist.length && PV.hist[0][0] < PV.t - 150) PV.hist.shift();
+  while (PV.bars.length && PV.bars[0].end < PV.t - 150) PV.bars.shift();
+}
+function pvReset() { Object.assign(PV, {u: 0, c: 0, M: 0, R: 0, E: 0, t: 0, hist: [], queue: [], cur: null, log: [], trials: 0, bars: []}); }
+function pvLogRender() {
+  const el = $('pv-log');
+  if (!PV.log.length) { el.innerHTML = '<span style="color:var(--mut)">No trials yet.</span>'; return; }
+  el.innerHTML = PV.log.map(e => `<div>${String(e.n).padStart(2, ' ')}. ${e.what.padEnd(11, '\u00a0')} → <b style="color:${e.resp ? 'var(--good)' : 'var(--mut)'}">${e.resp ? 'response' : 'no response'}</b>${e.label ? ` <span style="color:var(--mut)">${e.label}</span>` : ''}</div>`).join('');
+}
+let pvLogKey = '';
+function pvLandscape(E) {
+  const f = M => PV.b * M * M / (PV.K * PV.K + M * M) - PV.d * M - E * M;
+  const pts = []; let prev = f(1e-4), pm = 1e-4;
+  for (let i = 1; i <= 400; i++) { const M = 1.3 * i / 400, v = f(M); if ((prev > 0) !== (v > 0)) { let lo = pm, hi = M; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; ((f(m) > 0) === (prev > 0)) ? lo = m : hi = m; } const r = (lo + hi) / 2; pts.push({M: r, stable: f(r + 1e-3) < 0}); } prev = v; pm = M; }
+  return [{M: 0, stable: true}, ...pts];
+}
+function pvDraw() {
+  {
+    const [c, w, h] = fit($('pv-time')); const t1 = Math.max(150, PV.t), t0 = t1 - 150;
+    const A = axes(c, w, h, {x0: t0, x1: t1, y0: 0, y1: 1.25, yt: [0, .5, 1], xl: 'time', pad: {t: 34}});
+    for (const b of PV.bars) {
+      const x0 = A.X(Math.max(t0, b.start)), x1 = A.X(Math.min(t1, b.end));
+      if (b.kind !== 'food') { c.fillStyle = TH.c2; c.fillRect(x0, 6, x1 - x0, 9); }
+      if (b.kind !== 'bell') { c.fillStyle = '#d4a017'; c.fillRect(x0, 18, x1 - x0, 9); }
+    }
+    c.font = '11px Archivo, sans-serif'; c.fillStyle = TH.mut; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillText('bell', A.pad.l - 5, 10); c.fillText('food', A.pad.l - 5, 22);
+    c.strokeStyle = TH.mut; c.setLineDash([2, 4]); c.beginPath(); c.moveTo(A.pad.l, A.Y(.5)); c.lineTo(w - A.pad.r, A.Y(.5)); c.stroke(); c.setLineDash([]);
+    c.textAlign = 'left'; c.fillText('responds', A.pad.l + 4, A.Y(.5) - 7);
+    line(c, PV.hist.map(p => [A.X(p[0]), A.Y(Math.min(1.25, p[3] * 3))]), TH.mut, 1.4, [5, 4]);
+    line(c, PV.hist.map(p => [A.X(p[0]), A.Y(p[2])]), TH.c1, 2.2);
+    line(c, PV.hist.map(p => [A.X(p[0]), A.Y(p[1])]), TH.c3, 2.2);
+  }
+  {
+    const [c, w, h] = fit($('pv-land'));
+    const f = M => PV.b * M * M / (PV.K * PV.K + M * M) - PV.d * M - PV.E * M;
+    let lo = 0, hi = 0; for (let i = 0; i <= 200; i++) { const v = f(1.3 * i / 200); lo = Math.min(lo, v); hi = Math.max(hi, v); }
+    const pad = Math.max(.02, (hi - lo) * .15);
+    const A = axes(c, w, h, {x0: 0, x1: 1.3, y0: lo - pad, y1: hi + pad, xl: 'M', yl: 'dM/dt'});
+    c.strokeStyle = TH.mut; c.beginPath(); c.moveTo(A.pad.l, A.Y(0)); c.lineTo(w - A.pad.r, A.Y(0)); c.stroke();
+    const pts = []; for (let i = 0; i <= 260; i++) { const M = 1.3 * i / 260; pts.push([A.X(M), A.Y(f(M))]); }
+    line(c, pts, TH.c1, 2.2);
+    for (const p of pvLandscape(PV.E)) { c.beginPath(); c.arc(A.X(p.M), A.Y(0), 5.5, 0, 7); if (p.stable) { c.fillStyle = TH.ink; c.fill(); } else { c.fillStyle = TH.card; c.fill(); c.strokeStyle = TH.ink; c.lineWidth = 1.6; c.stroke(); } }
+    c.beginPath(); c.arc(A.X(Math.min(1.3, PV.M)), A.Y(f(PV.M)), 6, 0, 7); c.fillStyle = TH.c3; c.fill();
+    c.fillStyle = TH.mut; c.font = '11px Archivo, sans-serif'; c.textAlign = 'left';
+    c.fillText('above the line: M grows', A.pad.l + 6, A.pad.t + 10);
+    c.fillText(`E = ${PV.E.toFixed(2)}`, A.pad.l + 6, A.pad.t + 26);
+  }
+  {
+    const [c, w, h] = fit($('pv-net')); c.clearRect(0, 0, w, h);
+    const hu = hh(PV.u), hc = hh(PV.c);
+    const N = {F: [w * .16, h * .2, 'Food', '#d4a017', hu], B: [w * .16, h * .72, 'Bell', TH.c2, hc], M: [w * .55, h * .48, 'M', TH.c1, Math.min(1, PV.M)], R: [w * .86, h * .2, 'R', TH.c3, PV.R], E: [w * .55, h * .86, 'E', TH.mut, Math.min(1, PV.E * 4)]};
+    const r = Math.min(26, w / 12);
+    const arrow = (a, b, col, rep, bend = 0, lab) => {
+      const [x0, y0] = N[a], [x1, y1] = N[b]; const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+      const mx = (x0 + x1) / 2 - uy * bend, my = (y0 + y1) / 2 + ux * bend;
+      const sx = x0 + ux * r, sy = y0 + uy * r, dl = Math.hypot(x1 - mx, y1 - my), ex = x1 - (x1 - mx) / dl * (r + 3), ey = y1 - (y1 - my) / dl * (r + 3);
+      c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
+      const an = Math.atan2(ey - my, ex - mx);
+      if (rep) { c.beginPath(); c.moveTo(ex - 7 * Math.sin(an), ey + 7 * Math.cos(an)); c.lineTo(ex + 7 * Math.sin(an), ey - 7 * Math.cos(an)); c.stroke(); }
+      else { c.fillStyle = col; c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex - 9 * Math.cos(an - .4), ey - 9 * Math.sin(an - .4)); c.lineTo(ex - 9 * Math.cos(an + .4), ey - 9 * Math.sin(an + .4)); c.fill(); }
+      if (lab) { c.fillStyle = TH.mut; c.font = '11px Archivo, sans-serif'; c.textAlign = 'center'; c.fillText(lab, mx, my - 6); }
+    };
+    arrow('F', 'R', TH.good, false, 0);
+    arrow('F', 'M', TH.good, false, 10, '&');
+    arrow('B', 'M', TH.good, false, -10, '&');
+    arrow('B', 'R', TH.good, false, -40, 'only if M on');
+    arrow('M', 'R', TH.good, false, 10);
+    arrow('B', 'E', TH.good, false, 10, 'bell alone');
+    arrow('E', 'M', TH.bad, true, 0);
+    for (const k in N) {
+      const [x, y, lab, col, v] = N[k];
+      c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = TH.card; c.fill(); c.globalAlpha = .15 + .85 * Math.min(1, v); c.fillStyle = col; c.fill(); c.globalAlpha = 1;
+      c.strokeStyle = TH.ink; c.lineWidth = 1.2; c.stroke();
+      c.fillStyle = v > .5 ? '#fff' : TH.ink; c.font = `500 ${lab.length > 1 ? 12 : 14}px Archivo, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(lab, x, y);
+    }
+    const [mx, my] = N.M; c.strokeStyle = TH.good; c.lineWidth = 2; c.beginPath(); c.arc(mx, my - r - 9, 10, Math.PI * .75, Math.PI * 2.25); c.stroke();
+    c.textBaseline = 'alphabetic';
+  }
+  const learned = PV.M > 0.45 && PV.E < 0.2;
+  const busy = PV.cur || PV.queue.length;
+  $('pv-status').textContent = learned ? 'Conditioned: the bell alone will trigger R' : (PV.M > 0.05 ? 'Partly trained' : 'Naive: the bell does nothing');
+  $('pv-status').className = 'status ' + (learned ? 'ok' : 'no');
+  $('pv-sub').textContent = learned ? 'The memory gene M is latched on. No wiring has changed; the circuit has moved into a different attractor.' : (PV.M > 0.05 ? 'M was nudged up by a pairing but is below its tipping point and will slide back unless paired again soon.' : 'Food triggers the response; the bell is ignored. Try pairing them.');
+  $('pv-now').textContent = busy ? (PV.cur && PV.cur.kind !== 'rest' ? 'presenting: ' + {bell: 'bell', food: 'food', both: 'bell + food'}[PV.cur.kind] : 'resting between trials') : '';
+  const key = PV.log.length + ':' + (PV.log[0] ? PV.log[0].n : 0);
+  if (key !== pvLogKey) { pvLogKey = key; pvLogRender(); }
+}
+$('pv-bell').onclick = () => pvEnqueue(pvTrial('bell'));
+$('pv-food').onclick = () => pvEnqueue(pvTrial('food'));
+$('pv-both').onclick = () => pvEnqueue(pvTrial('both'));
+$('pv-rest').onclick = () => pvEnqueue([{dur: 120, U: 0, C: 0, kind: 'rest'}]);
+$('pv-reset').onclick = pvReset;
+$('pv-exp').onclick = () => { pvReset(); pvEnqueue([...pvTrial('food', 'pre-test'), ...pvTrial('bell', 'pre-test'), ...pvTrial('both', 'training'), ...pvTrial('both', 'training'), ...pvTrial('both', 'training'), ...pvTrial('bell', 'test')]); };
+$('pv-ctrl').onclick = () => { pvReset(); pvEnqueue([...pvTrial('food', 'pre-test'), ...pvTrial('bell', 'pre-test')]); for (let k = 0; k < 3; k++) pvEnqueue([...pvTrial('food', 'unpaired'), ...pvTrial('bell', 'unpaired')]); pvEnqueue(pvTrial('bell', 'test')); };
+$('pv-ext').onclick = () => { for (let k = 0; k < 8; k++) pvEnqueue(pvTrial('bell', 'extinction')); };
+bindSlider('pv-sp', v => v + '×', v => PV.sp = v);
+
+/* ================= MEMORY: RANDOM SEARCH ================= */
+const SR = {N: 10, K: 3, M: 2000, running: false, done: 0, cnt: null, example: null, seed: 1};
+function srNet(N, K, r) {
+  const ins = [], tab = [];
+  for (let i = 0; i < N; i++) { const s = []; while (s.length < K) { const j = Math.floor(r() * N); if (!s.includes(j)) s.push(j); } ins.push(s); tab.push(Array.from({length: 1 << K}, () => r() < .5 ? 1 : 0)); }
+  const S = 1 << N, nx = new Int32Array(S);
+  for (let s = 0; s < S; s++) { let o = 0; for (let i = 0; i < N; i++) { let idx = 0; for (const j of ins[i]) idx = idx << 1 | (s >> j & 1); if (tab[i][idx]) o |= 1 << i; } nx[s] = o; }
+  return {ins, tab, nx, N};
+}
+const SRT = 8, SRL = 30;
+function srRun(net, s, cl, T, rec) { s |= cl; for (let k = 0; k < T; k++) { s = net.nx[s] | cl; if (rec) rec.push(s); } return s; }
+function srBaseline(net, r) {
+  for (let tries = 0; tries < 30; tries++) {
+    let s = tries === 0 ? 0 : Math.floor(r() * (1 << net.N));
+    for (let k = 0; k < 300; k++) { const n = net.nx[s]; if (n === s) return s; s = n; }
+  }
+  return -1;
+}
+function srWin(net, s, cl, T) { s |= cl; let any = 0, all = -1; for (let k = 0; k < T; k++) { s = net.nx[s] | cl; any |= s; } return {end: s, any}; }
+function srRelax(net, s) { s = srRun(net, s, 0, SRL); return net.nx[s] === s ? s : -1; }
+function srClassify(net, r) {
+  const base = srBaseline(net, r); if (base < 0) return null;
+  const N = net.N, found = new Set(); let am = null;
+  const off = i => !(base >> i & 1);
+  const A = [], B = [];
+  for (let i = 0; i < N; i++) { A[i] = srWin(net, base, 1 << i, SRT); B[i] = srRelax(net, A[i].end); }
+  for (let u = 0; u < N; u++) { if (!off(u) || B[u] < 0) continue;
+    for (let c = 0; c < N; c++) { if (c === u || !off(c)) continue;
+      const pre = A[c];
+      const train = srRelax(net, srWin(net, base, (1 << u) | (1 << c), SRT).end);
+      if (train < 0) continue;
+      const test = srWin(net, train, 1 << c, SRT);
+      const c1 = srRelax(net, srWin(net, B[u], 1 << c, SRT).end);
+      const ctest = c1 < 0 ? null : srWin(net, c1, 1 << c, SRT);
+      for (let rr = 0; rr < N; rr++) { if (rr === u || rr === c || !off(rr)) continue;
+        if (!(A[u].any >> rr & 1)) continue;
+        if (B[u] >> rr & 1) { found.add('UM'); continue; }
+        if (pre.any >> rr & 1) continue;
+        if (train >> rr & 1) { found.add('PM'); continue; }
+        if (!(test.any >> rr & 1)) continue;
+        if (!ctest) continue;
+        if (ctest.any >> rr & 1) found.add('TM'); else { found.add('AM'); if (!am) am = {u, c, r: rr, base}; }
+      }
+    }
+  }
+  return {found, am};
+}
+function srProtocolTrace(net, ex) {
+  const rows = [], marks = [], resets = []; let s = ex.base;
+  const seg = (label, cl, T) => { marks.push({label, start: rows.length, len: T}); s |= cl; for (let k = 0; k < T; k++) { s = net.nx[s] | cl; rows.push(s); } };
+  const reset = () => { resets.push(rows.length); s = ex.base; };
+  rows.push(s);
+  seg('food', 1 << ex.u, SRT); seg('settle', 0, SRL); reset();
+  seg('bell', 1 << ex.c, SRT); reset();
+  seg('food + bell', (1 << ex.u) | (1 << ex.c), SRT); seg('settle', 0, SRL); seg('bell (test)', 1 << ex.c, SRT); seg('settle', 0, 4);
+  return {rows, marks, resets};
+}
+function srDrawExample() {
+  const [c, w, h] = fit($('sr-ex')); c.clearRect(0, 0, w, h);
+  const ex = SR.example;
+  if (!ex) { c.fillStyle = TH.mut; c.font = '13px Archivo, sans-serif'; c.textAlign = 'center'; c.fillText(SR.done ? 'None found yet. Try more networks, or more inputs per gene (K).' : 'Run a search to find one.', w / 2, h / 2); $('sr-ex-t').textContent = ''; return; }
+  const {rows, marks, resets} = srProtocolTrace(ex.net, ex.am), N = ex.net.N;
+  const left = 64, top = 30, cw = (w - left - 6) / rows.length, rh = Math.min(22, (h - top - 34) / N);
+  const role = i => i === ex.am.u ? 'food' : i === ex.am.c ? 'bell' : i === ex.am.r ? 'response' : 'gene ' + (i + 1);
+  c.font = '11px Archivo, sans-serif'; c.textBaseline = 'middle';
+  for (let i = 0; i < N; i++) {
+    c.fillStyle = [ex.am.u, ex.am.c, ex.am.r].includes(i) ? TH.ink : TH.mut; c.textAlign = 'right'; c.fillText(role(i), left - 6, top + (i + .5) * rh);
+    const col = i === ex.am.r ? TH.c3 : i === ex.am.c ? TH.c2 : i === ex.am.u ? '#d4a017' : TH.acc;
+    rows.forEach((s, t) => { c.fillStyle = (s >> i & 1) ? col : TH.grid; c.fillRect(left + t * cw, top + i * rh + 1, Math.max(1, cw - .6), rh - 2); });
+  }
+  c.textAlign = 'center'; c.textBaseline = 'top';
+  c.strokeStyle = TH.ink; c.lineWidth = 2; for (const x of resets) { const X = left + x * cw - .5; c.beginPath(); c.moveTo(X, top - 4); c.lineTo(X, top + N * rh + 2); c.stroke(); c.fillStyle = TH.mut; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText('reset', X, top - 5); c.textBaseline = 'top'; }
+  c.lineWidth = 1;
+  for (const m of marks) { if (m.label === 'settle') continue; const x = left + (m.start + m.len / 2) * cw; c.fillStyle = TH.ink; c.fillText(m.label, x, top + N * rh + 6); c.strokeStyle = TH.mut; c.beginPath(); c.moveTo(left + m.start * cw, top + N * rh + 2); c.lineTo(left + (m.start + m.len) * cw, top + N * rh + 2); c.stroke(); }
+  c.textAlign = 'left'; c.fillStyle = TH.mut; c.textBaseline = 'top'; c.fillText('time →', left, 2);
+  $('sr-ex-t').textContent = `network #${ex.idx} · ${N} genes, ${ex.net.ins[0].length} inputs each`;
+}
+function srRender() {
+  const M = Math.max(1, SR.done - SR.cnt.skip);
+  const cats = [['AM', 'Associative memory (needs pairing)'], ['TM', 'Transfer (pairing not needed)'], ['PM', 'Pairing memory (stays on after pairing)'], ['UM', 'Lasting response to food alone'], ['none', 'No memory of any kind']];
+  $('sr-bars').innerHTML = cats.map(([k, lab]) => { const v = SR.cnt[k], p = 100 * v / M; return `<div class="bar${k === 'AM' ? ' cur' : ''}"><div class="track"><div class="fill" style="width:${p}%"></div></div><b>${p.toFixed(1)}%</b><div class="nm">${lab} · ${v} networks</div></div>`; }).join('');
+  $('sr-sum').textContent = `${M} networks with a resting state tested`;
+  $('sr-prog').textContent = SR.running ? `Searching… ${SR.done} of ${SR.M}` : (SR.done ? `Done. ${SR.cnt.skip} networks skipped because they never settled to a resting state.` : '');
+  $('sr-status').textContent = SR.running ? 'Searching…' : SR.done ? `${SR.cnt.AM} of ${M} networks show associative memory` : 'Ready to search';
+  $('sr-status').className = 'status ' + (SR.cnt.AM ? 'ok' : 'no');
+  $('sr-sub').textContent = SR.done ? 'A network counts once per category however many gene triples qualify. Categories can overlap.' : 'Each network is run through the same protocol for every choice of food, bell and response gene.';
+}
+function srStart() {
+  SR.running = true; SR.done = 0; SR.cnt = {AM: 0, TM: 0, PM: 0, UM: 0, none: 0, skip: 0}; SR.example = null; SR.seed++;
+  const r = mulberry(SR.seed * 104729 + SR.N * 13 + SR.K);
+  const chunk = () => {
+    if (!SR.running) { srRender(); return; }
+    const t0 = performance.now();
+    while (SR.done < SR.M && performance.now() - t0 < 30) {
+      const net = srNet(SR.N, SR.K, r); SR.done++;
+      const res = srClassify(net, r);
+      if (!res) { SR.cnt.skip++; continue; }
+      if (!res.found.size) SR.cnt.none++;
+      for (const k of res.found) SR.cnt[k]++;
+      if (res.am && !SR.example) { SR.example = {net, am: res.am, idx: SR.done}; srDrawExample(); }
+    }
+    srRender();
+    if (SR.done < SR.M) setTimeout(chunk, 0); else { SR.running = false; srRender(); srDrawExample(); }
+  };
+  srRender(); srDrawExample(); chunk();
+}
+bindSlider('sr-N', v => v, v => SR.N = v);
+bindSlider('sr-K', v => v, v => SR.K = v);
+bindSlider('sr-M', v => v.toLocaleString('en-GB'), v => SR.M = v);
+$('sr-go').onclick = srStart;
+$('sr-stop').onclick = () => { SR.running = false; };
+function memMode(m) {
+  $('pav-ui').hidden = m !== 'pav'; $('search-ui').hidden = m !== 'search';
+  $('mm-pav').setAttribute('aria-pressed', m === 'pav'); $('mm-search').setAttribute('aria-pressed', m === 'search');
+  if (m === 'search') { if (!SR.cnt) { SR.cnt = {AM: 0, TM: 0, PM: 0, UM: 0, none: 0, skip: 0}; } srRender(); srDrawExample(); }
+}
+$('mm-pav').onclick = () => memMode('pav'); $('mm-search').onclick = () => memMode('search');
+
 /* ================= TABS + LOOP ================= */
 let tab = 'toggle';
-const tabs = ['toggle', 'repress', 'chain', 'bool'];
+const tabs = ['toggle', 'repress', 'chain', 'bool', 'mem'];
 function showTab(t) {
   tab = t;
   for (const x of tabs) { $('p-' + x).hidden = x !== t; $('t-' + x).setAttribute('aria-selected', x === t); }
   if (t === 'bool' && !$('rbn-ui').hidden) rbDraw();
+  if (t === 'mem' && !$('search-ui').hidden) { srRender(); srDrawExample(); }
   history.replaceState(null, '', '#' + t);
 }
 tabs.forEach(t => $('t-' + t).onclick = () => showTab(t));
 document.querySelector('.tabs').addEventListener('keydown', e => {
-  const i = tabs.indexOf(tab); if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const j = (i + (e.key === 'ArrowRight' ? 1 : 3)) % 4; showTab(tabs[j]); $('t-' + tabs[j]).focus(); }
+  const i = tabs.indexOf(tab); if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const j = (i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length; showTab(tabs[j]); $('t-' + tabs[j]).focus(); }
 });
 let yAcc = 0, last = performance.now();
 function loop(now) {
@@ -757,12 +1070,13 @@ function loop(now) {
   else if (tab === 'repress') { if (RP.running) rpAdvance(0.12); rpDraw(); }
   else if (tab === 'chain') { if (CH.running) chAdvance(0.15); chDraw(); }
   else if (tab === 'bool' && !$('yeast-ui').hidden) { if (YE.running) { yAcc += dt; if (yAcc > 450) { yAcc = 0; yAdvance(); if (yStep(YE.state) === YE.state) { YE.running = false; setPlay($('ye-play'), false); } } } yDraw(); }
+  else if (tab === 'mem' && !$('pav-ui').hidden) { pvAdvance(0.05 * PV.sp); pvDraw(); }
   requestAnimationFrame(loop);
 }
 readTheme();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readTheme);
 if (tabs.includes(location.hash.slice(1))) showTab(location.hash.slice(1));
-window.__gc = {TG, RP, CH, YE, RB, showTab, tgFixed, rpOsc, secThr, tgAdvance, rpAdvance, chAdvance, yBasins, boolMode};
+window.__gc = {PV, SR, pvAdvance, srStart, memMode, TG, RP, CH, YE, RB, showTab, tgFixed, rpOsc, secThr, tgAdvance, rpAdvance, chAdvance, yBasins, boolMode};
 requestAnimationFrame(loop);
 })();
 </script>
