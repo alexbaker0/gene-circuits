@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Gene Circuit Lab: explore classic gene regulatory network models. The toggle switch, the repressilator, negative feedback chains and Boolean networks including the yeast cell cycle.">
+<title>Gene Circuit Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;700;800&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='6' fill='%230b1220'/%3E%3Ccircle cx='11' cy='12' r='5' fill='%237F77DD'/%3E%3Ccircle cx='25' cy='12' r='5' fill='%231D9E75'/%3E%3Ccircle cx='18' cy='25' r='5' fill='%23D85A30'/%3E%3Cpath d='M15 10.5h5M22 16l-2.5 5M14.5 21L12.5 17' stroke='%23e8ecf5' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0f17);--ink:light-dark(#131722,#e7eaf1);--mut:light-dark(#5b6375,#9aa3b5);--line:light-dark(#dfe3ea,#232a3a);--card:light-dark(#f7f8fa,#121827);--acc:light-dark(#1f5fd1,#6aa0ff);--grid:light-dark(#eceff4,#1a2131);--c1:#7F77DD;--c2:#1D9E75;--c3:#D85A30;--good:light-dark(#2f8a3e,#5cc26b);--bad:light-dark(#c4342d,#ff6b62)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(16px,3vw,30px) max(3vw,14px);max-width:1320px;margin:0 auto}
+h1{font-size:clamp(30px,4.2vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800;letter-spacing:-.01em}
+.sub{margin:0;color:var(--mut);max-width:80ch}
+h2{font-size:21px;margin:0 0 8px;line-height:1.2}
+h3{font-size:15px;margin:0 0 6px}
+button,select{font:500 14px Archivo,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:38px;padding:0 12px}
+button{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+input[type=range]{accent-color:var(--acc);width:100%}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.tabs button{min-height:42px;font-size:15px}
+.panel[hidden]{display:none}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+@media (max-width:920px){.layout{grid-template-columns:minmax(0,1fr)}}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.plots .wide{grid-column:1/-1}
+@media (max-width:640px){.plots{grid-template-columns:1fr}}
+.plot{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.plot canvas{width:100%;display:block}
+.plot .t{font-size:13px;font-weight:500;margin:0 0 4px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.plot .t span{color:var(--mut);font-weight:400}
+.side{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.slider{display:grid;grid-template-columns:1fr auto;gap:0 8px;margin:0 0 6px}
+.slider span{font-size:13px;color:var(--mut)}
+.slider b{font:500 13px ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.slider input{grid-column:1/-1}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.check{display:flex;gap:8px;align-items:flex-start;margin-top:4px}.check input{margin-top:3px;flex:none}
+.status{font-size:15px;font-weight:700;line-height:1.3}
+.status.ok{color:var(--good)}.status.no{color:var(--bad)}
+.lbl{font-size:13px;color:var(--mut)}
+.eq{font:13px/1.6 ui-monospace,Menlo,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;overflow-x:auto;white-space:pre}
+.key{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:4px}
+.key i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:3px;margin-right:4px}
+.prose{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:22px}
+.prose p,.prose li{color:var(--mut);margin:0 0 8px}
+.prose ul{padding-left:18px;margin:0}
+code{font-family:ui-monospace,Menlo,monospace;font-size:.92em}
+a{color:var(--acc)}
+.bars .bar{display:grid;grid-template-columns:1fr 54px;gap:6px;align-items:center;font-size:12px;margin:3px 0;cursor:pointer}
+.bars .bar div.track{height:14px;border-radius:4px;background:var(--grid);overflow:hidden}
+.bars .bar div.fill{height:100%;background:var(--acc)}
+.bars .bar.cur div.fill{background:var(--c3)}
+.bars .bar b{font:500 12px ui-monospace,monospace;text-align:right}
+.bars .bar .nm{grid-column:1/-1;font:11px ui-monospace,monospace;color:var(--mut)}
+</style>
+</head>
+<body>
+<header class="band">
+<h1>Gene Circuit Lab</h1>
+<p class="sub">Genes switch each other on and off. Wire a few together and you get memory, clocks and decision-making with no brain anywhere in sight. Four classic models, from smooth differential equations to on/off logic.</p>
+</header>
+
+<main class="band" style="padding-top:0">
+<div class="tabs" role="tablist" aria-label="Circuits">
+  <button role="tab" aria-selected="true" aria-controls="p-toggle" id="t-toggle">Toggle switch</button>
+  <button role="tab" aria-selected="false" aria-controls="p-repress" id="t-repress">Repressilator</button>
+  <button role="tab" aria-selected="false" aria-controls="p-chain" id="t-chain">Feedback chains</button>
+  <button role="tab" aria-selected="false" aria-controls="p-bool" id="t-bool">Boolean networks</button>
+</div>
+
+<!-- TOGGLE -->
+<section class="panel" id="p-toggle" role="tabpanel" aria-labelledby="t-toggle">
+<div class="layout">
+  <div class="plots">
+    <div class="plot"><div class="t">Phase plane <span>click to start from a point</span></div><canvas id="tg-phase" height="340"></canvas>
+      <div class="key"><span><i style="background:var(--c1)"></i>u nullcline</span><span><i style="background:var(--c2)"></i>v nullcline</span><span>● stable ○ unstable</span></div></div>
+    <div class="plot"><div class="t">Steady states as αᵤ varies <span>hysteresis</span></div><canvas id="tg-bif" height="340"></canvas>
+      <div class="key"><span><i style="background:var(--ink)"></i>stable</span><span><i style="background:var(--mut)"></i>unstable (dashed)</span><span><i style="background:var(--c3)"></i>now</span></div></div>
+    <div class="plot wide"><div class="t">Over time</div><canvas id="tg-time" height="200"></canvas>
+      <div class="key"><span><i style="background:var(--c1)"></i>u (repressor 1)</span><span><i style="background:var(--c2)"></i>v (repressor 2)</span><span><i style="background:var(--c3);opacity:.4;height:10px"></i>pulse</span></div></div>
+  </div>
+  <aside class="side">
+    <div class="card"><div class="status" id="tg-status"></div><div class="lbl" id="tg-sub"></div></div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <button id="tg-pu">Pulse u</button><button id="tg-pv">Pulse v</button><button id="tg-play" aria-pressed="true">Pause</button>
+      </div>
+      <div class="lbl" style="margin-bottom:8px">A pulse briefly switches on one gene at full strength, like adding an inducer that disables its repressor. Does the switch stay flipped afterwards?</div>
+      <div class="slider"><span>α<sub>u</sub>: max production of u</span><b id="v-tg-a1"></b><input type="range" id="tg-a1" min="0.5" max="20" step="0.1" value="10"></div>
+      <div class="slider"><span>α<sub>v</sub>: max production of v</span><b id="v-tg-a2"></b><input type="range" id="tg-a2" min="0.5" max="20" step="0.1" value="10"></div>
+      <div class="slider"><span>β: steepness of v ⊣ u</span><b id="v-tg-b"></b><input type="range" id="tg-b" min="1" max="4" step="0.1" value="2"></div>
+      <div class="slider"><span>γ: steepness of u ⊣ v</span><b id="v-tg-g"></b><input type="range" id="tg-g" min="1" max="4" step="0.1" value="2"></div>
+    </div>
+    <div class="card">
+      <h3>Molecular noise</h3>
+      <label class="check"><input type="checkbox" id="tg-noise"> <span class="lbl">Simulate individual molecules (Gillespie)</span></label>
+      <div class="slider" style="margin-top:6px"><span>Molecules per unit Ω</span><b id="v-tg-om"></b><input type="range" id="tg-om" min="2" max="80" step="1" value="12"></div>
+      <div class="lbl">Fewer molecules means more noise, and the switch starts flipping on its own.</div>
+      <button id="tg-noisy" style="margin-top:8px">Show me: αᵤ = αᵥ = 3, Ω = 5</button>
+    </div>
+    <div class="card"><div class="eq">du/dt = α_u / (1 + v^β) − u
+dv/dt = α_v / (1 + u^γ) − v</div><div class="lbl" style="margin-top:6px">Gardner, Cantor and Collins, <i>Nature</i> 2000</div></div>
+  </aside>
+</div>
+<div class="prose">
+  <div><h2>Two genes, one bit of memory</h2><p>Each gene makes a protein that represses the other. If u is high it shuts v off, which keeps u high; the reverse is equally self-consistent. Where the two nullclines cross three times there are two stable states with an unstable saddle between them, and the circuit remembers which side it was last pushed to.</p><p>Gardner, Cantor and Collins built exactly this in <i>E. coli</i> in 2000, using a short chemical pulse to flip it, alongside Elowitz and Leibler's repressilator in the same issue of <i>Nature</i>. The pair are usually taken as the start of synthetic biology.</p></div>
+  <div><h2>Why steepness matters</h2><p>Drop β and γ to 1 and the bistability disappears whatever the production rates: the nullclines can only cross once. A memory needs cooperativity, a repressor whose effect switches on sharply, usually because several copies must bind together. The bifurcation plot shows the bistable window opening and closing as α<sub>u</sub> changes, with a hysteresis loop: the state you are in depends on where you came from.</p></div>
+  <div><h2>Noise and spontaneous flipping</h2><p>Real cells may hold only tens of copies of a repressor. In Gillespie mode each reaction (one protein made, one degraded) happens at a random time with the right probability. With few molecules the circuit hops between its two states on its own, and the waiting time grows roughly exponentially as Ω rises. That is one way genetically identical cells end up in different states.</p></div>
+</div>
+</section>
+
+<!-- REPRESSILATOR -->
+<section class="panel" id="p-repress" role="tabpanel" aria-labelledby="t-repress" hidden>
+<div class="layout">
+  <div class="plots">
+    <div class="plot wide"><div class="t">Proteins over time <span id="rp-period"></span></div><canvas id="rp-time" height="230"></canvas>
+      <div class="key"><span><i style="background:var(--c1)"></i>LacI</span><span><i style="background:var(--c2)"></i>TetR</span><span><i style="background:var(--c3)"></i>λ cI</span><span><i style="background:var(--mut)"></i>mRNA (thin)</span></div></div>
+    <div class="plot"><div class="t">Phase portrait <span>LacI against TetR</span></div><canvas id="rp-phase" height="300"></canvas></div>
+    <div class="plot"><div class="t">Where it oscillates <span>click to choose α and n</span></div><canvas id="rp-map" height="300"></canvas>
+      <div class="key"><span><i style="background:var(--c3);height:10px;opacity:.55"></i>oscillates</span><span><i style="background:var(--grid);height:10px"></i>settles</span><span>for the current β and leak</span></div></div>
+  </div>
+  <aside class="side">
+    <div class="card"><div class="status" id="rp-status"></div><div class="lbl" id="rp-sub"></div></div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px"><button id="rp-kick">Kick</button><button id="rp-reset">Restart</button><button id="rp-play" aria-pressed="true">Pause</button></div>
+      <div class="slider"><span>α: max transcription</span><b id="v-rp-a"></b><input type="range" id="rp-a" min="0" max="4" step="0.01" value="2.33"></div>
+      <div class="slider"><span>Leak α₀ (fraction of α)</span><b id="v-rp-a0"></b><input type="range" id="rp-a0" min="0" max="0.05" step="0.001" value="0.001"></div>
+      <div class="slider"><span>n: Hill coefficient</span><b id="v-rp-n"></b><input type="range" id="rp-n" min="1" max="4" step="0.05" value="2"></div>
+      <div class="slider"><span>β: protein / mRNA lifetime ratio</span><b id="v-rp-b"></b><input type="range" id="rp-b" min="-1" max="1.5" step="0.01" value="0.7"></div>
+      <label class="check"><input type="checkbox" id="rp-mrna" checked> <span class="lbl">Show mRNA</span></label>
+    </div>
+    <div class="card"><div class="eq">dmᵢ/dt = −mᵢ + α/(1 + pⱼⁿ) + α₀
+dpᵢ/dt = −β (pᵢ − mᵢ)
+LacI ⊣ TetR ⊣ cI ⊣ LacI</div><div class="lbl" style="margin-top:6px">Elowitz and Leibler, <i>Nature</i> 2000</div></div>
+  </aside>
+</div>
+<div class="prose">
+  <div><h2>A clock from three repressors</h2><p>LacI represses TetR, TetR represses λ cI, and cI represses LacI. With an odd number of repressions in a loop there is no consistent on/off assignment, so the circuit chases its own tail: each protein rises, shuts down the next, which releases the one after. Elowitz and Leibler built it in <i>E. coli</i> with a fluorescent readout and saw oscillations with a period of a few hours, longer than the cell cycle.</p></div>
+  <div><h2>When does it tick?</h2><p>The circuit has one steady state, and it oscillates when that steady state is unstable. Linearising around it, the loop of three identical stages gives a clean Hopf condition. With X the steepness of the repression at the steady state (the slope of α/(1+pⁿ)), it oscillates when X ≥ 2 or (β+1)²/β &lt; 3X²/(4−2X). The map is that condition computed for every α and n, and it agrees with direct simulation. You need enough transcription, a Hill coefficient above about 1.5, and proteins and mRNAs with similar lifetimes, so the delay through each stage is long enough. Leaky expression shrinks the region.</p></div>
+  <div><h2>What the real one did</h2><p>The original repressilator was noisy: individual cells drifted out of phase within a few cycles. Potvin-Trottier and colleagues (2016) re-engineered it, removing protein degradation tags and adding a sponge for the free repressor, and got oscillations so regular they stayed in step across hundreds of generations, a lesson in how much the details outside the core loop matter.</p></div>
+</div>
+</section>
+
+<!-- CHAINS -->
+<section class="panel" id="p-chain" role="tabpanel" aria-labelledby="t-chain" hidden>
+<div class="layout">
+  <div class="plots">
+    <div class="plot wide"><div class="t">Every stage of the chain over time</div><canvas id="ch-time" height="240"></canvas>
+      <div class="key"><span><i style="background:var(--c1)"></i>stage 1 (the gene)</span><span><i style="background:var(--c3)"></i>last stage (the repressor)</span></div></div>
+    <div class="plot"><div class="t">The threshold n must beat <span>sec(π/N)ᴺ</span></div><canvas id="ch-thr" height="290"></canvas></div>
+    <div class="plot"><div class="t">The loop <span>N stages, one repression</span></div><canvas id="ch-loop" height="290"></canvas></div>
+  </div>
+  <aside class="side">
+    <div class="card"><div class="status" id="ch-status"></div><div class="lbl" id="ch-sub"></div></div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px"><button id="ch-reset">Restart</button><button id="ch-play" aria-pressed="true">Pause</button></div>
+      <div class="slider"><span>N: stages in the loop</span><b id="v-ch-N"></b><input type="range" id="ch-N" min="2" max="12" step="1" value="3"></div>
+      <div class="slider"><span>n: Hill coefficient</span><b id="v-ch-n"></b><input type="range" id="ch-n" min="1" max="16" step="0.1" value="10"></div>
+      <div class="slider"><span>a: max production</span><b id="v-ch-a"></b><input type="range" id="ch-a" min="0" max="4" step="0.01" value="2"></div>
+    </div>
+    <div class="card"><div class="eq">dx₁/dt = a/(1 + x_Nⁿ) − x₁
+dxₖ/dt = xₖ₋₁ − xₖ   (k = 2…N)</div><div class="lbl" style="margin-top:6px">Goodwin 1965; the secant condition from Tyson and Othmer 1978</div></div>
+  </aside>
+</div>
+<div class="prose">
+  <div><h2>The Goodwin oscillator</h2><p>Brian Goodwin's 1965 model is the simplest gene clock: a gene makes an mRNA, which makes an enzyme, which makes a product that represses the gene. One negative feedback loop, three stages. It does oscillate, but only if the repression is absurdly steep: with equal lifetimes the Hill coefficient must exceed 8. Real repressors rarely manage more than about 4.</p></div>
+  <div><h2>The secant condition</h2><p>For a loop of N equally fast stages, the steady state loses stability when the loop gain exceeds sec(π/N)ᴺ. That is 8 for three stages, 4 for four, about 2.9 for five, and it falls towards 1 as the chain gets longer. Every extra stage adds delay, and delay in a negative feedback loop is what turns correction into overshoot. Two stages never oscillate at all. The loop gain here is n·zⁿ/(1+zⁿ) at the steady state z, so it approaches n only when production a is large.</p></div>
+  <div><h2>Delays in real clocks</h2><p>Real circuits get their extra delay from transcription, splicing, nuclear transport and translation, all of which take minutes. Models of the Hes1 and her1/her7 oscillators that time vertebrate segmentation (Monk 2003; Lewis 2003) add an explicit delay term instead of more stages, and with realistic delays a single gene repressing itself is enough to oscillate.</p></div>
+</div>
+</section>
+
+<!-- BOOLEAN -->
+<section class="panel" id="p-bool" role="tabpanel" aria-labelledby="t-bool" hidden>
+<div class="row" style="margin-bottom:10px">
+  <button id="bm-yeast" aria-pressed="true">Yeast cell cycle</button>
+  <button id="bm-rbn" aria-pressed="false">Random networks (Kauffman)</button>
+</div>
+<div id="yeast-ui">
+<div class="layout">
+  <div class="plots">
+    <div class="plot"><div class="t">The network <span id="ye-hint">click a node to switch it on or off</span></div><canvas id="ye-net" height="420"></canvas>
+      <div class="key"><span><i style="background:var(--good)"></i>activates</span><span><i style="background:var(--bad)"></i>represses</span><span>⟲ decays without input</span></div></div>
+    <div class="plot"><div class="t">History <span>one row per step</span></div><canvas id="ye-hist" height="420"></canvas></div>
+  </div>
+  <aside class="side">
+    <div class="card"><div class="status" id="ye-status"></div><div class="lbl" id="ye-sub"></div></div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <button id="ye-start">Cell grows: start a cycle</button>
+        <button id="ye-step">Step</button><button id="ye-play" aria-pressed="false">Play</button><button id="ye-rand">Random state</button>
+      </div>
+      <label class="check"><input type="checkbox" id="ye-ko"> <span class="lbl">Knockout mode: clicking a node deletes it from the network</span></label>
+    </div>
+    <div class="card"><h3 id="ye-bh">Where all 2,048 states end up</h3><div class="bars" id="ye-bars"></div><div class="lbl" style="margin-top:6px">Click a bar to jump to that attractor.</div></div>
+  </aside>
+</div>
+<div class="prose">
+  <div><h2>The yeast cell cycle as logic</h2><p>Li, Long, Lu, Ouyang and Tang (<i>PNAS</i> 2004) reduced the budding-yeast cell cycle to 11 regulators that are simply on or off. Each step, a node adds up its inputs (+1 for each active activator, −1 for each active repressor) and switches on if the total is positive, off if negative, and stays as it is if zero. Five nodes also decay when nothing drives them.</p><p>From the "cell has grown" signal (Cln3 on) the network runs through the real biological sequence, G1 → S → G2 → M → G1, and stops in the resting G1 state.</p></div>
+  <div><h2>A giant basin</h2><p>There are 2¹¹ = 2,048 possible states. Following every one shows just 7 fixed points, and 1,764 states (86%) flow into the resting G1 state. Most of them also merge onto the biological pathway on the way. Random networks of the same size rarely have such a dominant attractor. The authors' reading: the network is robustly designed, so errors and noise get funnelled back into the normal cycle.</p></div>
+  <div><h2>Try a knockout</h2><p>Turn on knockout mode and delete a node, then watch the basin bars recompute across all 2,048 states. Some deletions barely matter; others split the landscape. Li and colleagues found that most single deletions or added links leave the big basin largely intact, which is the robustness they were testing for.</p></div>
+</div>
+</div>
+
+<div id="rbn-ui" hidden>
+<div class="layout">
+  <div class="plots">
+    <div class="plot wide"><div class="t">Two runs from almost the same start <span>orange cells are where they differ</span></div><canvas id="rb-st" height="300"></canvas></div>
+    <div class="plot wide"><div class="t">Attractors <span id="rb-sum"></span></div><div class="bars" id="rb-bars" style="max-height:260px;overflow:auto"></div></div>
+  </div>
+  <aside class="side">
+    <div class="card"><div class="status" id="rb-status"></div><div class="lbl" id="rb-sub"></div></div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px"><button id="rb-new">New random network</button><button id="rb-rerun">New start state</button></div>
+      <div class="slider"><span>N: genes</span><b id="v-rb-N"></b><input type="range" id="rb-N" min="6" max="14" step="1" value="12"></div>
+      <div class="slider"><span>K: inputs per gene</span><b id="v-rb-K"></b><input type="range" id="rb-K" min="1" max="5" step="1" value="2"></div>
+      <div class="lbl">Each gene reads K random genes through a random truth table. The whole state space is searched for attractors each time.</div>
+    </div>
+  </aside>
+</div>
+<div class="prose">
+  <div><h2>Kauffman's random networks</h2><p>In 1969 Stuart Kauffman asked what a genome would do if its wiring were random. Give each of N genes K random inputs and a random logic rule, update everything at once, and the finite state space guarantees the network ends on a fixed point or a cycle. He suggested these attractors correspond to cell types.</p></div>
+  <div><h2>Order, chaos and the edge between</h2><p>With K = 1 the networks are frozen: a flipped gene changes almost nothing downstream. With K ≥ 3 they are chaotic: one flip spreads through the network and cycles can be very long. K = 2 sits at the critical boundary, where small changes propagate but don't explode. Watch the orange cells in the space-time plot as you change K. Kauffman argued that real regulatory networks are tuned near this edge.</p></div>
+  <div><h2>How this links to Levin</h2><p>The "memory" in Levin's gene-network papers lives here too: a stimulus that pushes the state into a different basin can leave a lasting change after it ends, with no change to the wiring. Attractor landscapes, whether from Boolean logic or from the toggle switch's ODEs, are the common language.</p></div>
+</div>
+</div>
+</section>
+</main>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
+let TH = {};
+function readTheme() {
+  const p = document.createElement('div'); document.body.appendChild(p);
+  const res = n => { p.style.color = `var(${n})`; return getComputedStyle(p).color; };
+  TH = {ink: res('--ink'), mut: res('--mut'), line: res('--line'), grid: res('--grid'), c1: '#7F77DD', c2: '#1D9E75', c3: '#D85A30', good: res('--good'), bad: res('--bad'), acc: res('--acc'), card: res('--card'), bg: res('--bg')};
+  p.remove();
+}
+const DPR = () => window.devicePixelRatio || 1;
+function fit(cv) {
+  const d = DPR(), w = cv.clientWidth, h = +cv.getAttribute('height');
+  if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); cv.style.height = h + 'px'; }
+  const c = cv.getContext('2d'); c.setTransform(d, 0, 0, d, 0, 0); return [c, w, h];
+}
+function axes(c, w, h, o) {
+  const pad = {l: 42, r: 10, t: 8, b: 30, ...o.pad};
+  const X = o.logx ? v => pad.l + (Math.log10(v) - Math.log10(o.x0)) / (Math.log10(o.x1) - Math.log10(o.x0)) * (w - pad.l - pad.r) : v => pad.l + (v - o.x0) / (o.x1 - o.x0) * (w - pad.l - pad.r);
+  const Y = v => h - pad.b - (v - o.y0) / (o.y1 - o.y0) * (h - pad.t - pad.b);
+  c.clearRect(0, 0, w, h);
+  c.font = '11px Archivo, sans-serif'; c.fillStyle = TH.mut; c.strokeStyle = TH.grid; c.lineWidth = 1;
+  const tx = o.xt || nice(o.x0, o.x1, o.logx), ty = o.yt || nice(o.y0, o.y1);
+  c.textAlign = 'center'; c.textBaseline = 'top';
+  for (const v of tx) { const x = X(v); c.beginPath(); c.moveTo(x, pad.t); c.lineTo(x, h - pad.b); c.stroke(); c.fillText(fmtN(v), x, h - pad.b + 4); }
+  c.textAlign = 'right'; c.textBaseline = 'middle';
+  for (const v of ty) { const y = Y(v); c.beginPath(); c.moveTo(pad.l, y); c.lineTo(w - pad.r, y); c.stroke(); c.fillText(fmtN(v), pad.l - 5, y); }
+  if (o.xl) { c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillText(o.xl, w - pad.r, h - 2); }
+  if (o.yl && o.yl.length <= 2) { c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText(o.yl, 4, pad.t); }
+  else if (o.yl) { c.save(); c.translate(11, pad.t + 2); c.rotate(-Math.PI / 2); c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillText(o.yl, 0, 0); c.restore(); }
+  return {X, Y, pad};
+}
+function nice(a, b, log) {
+  if (log) { const r = []; for (let e = Math.ceil(Math.log10(a)); e <= Math.floor(Math.log10(b)); e++) r.push(Math.pow(10, e)); return r; }
+  const span = b - a, raw = span / 5, m = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map(k => k * m).find(k => span / k <= 6);
+  const r = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) r.push(+v.toFixed(10)); return r;
+}
+function fmtN(v) { if (Math.abs(v) >= 10000 && Math.log10(Math.abs(v)) % 1 === 0) return Math.abs(v) / 1000 + 'k'; if (Math.abs(v) >= 1000) return v.toLocaleString('en-GB'); if (Number.isInteger(v)) return '' + v; return (+v.toPrecision(3)).toString(); }
+function line(c, pts, col, lw = 2, dash) { c.strokeStyle = col; c.lineWidth = lw; c.setLineDash(dash || []); c.beginPath(); let up = false; for (const p of pts) { if (!p || !isFinite(p[1]) || !isFinite(p[0])) { up = false; continue; } up ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); up = true; } c.stroke(); c.setLineDash([]); }
+function bindSlider(id, fmt, fn) {
+  const el = $(id), out = $('v-' + id);
+  const u = () => { out.textContent = fmt(+el.value); fn(+el.value); };
+  el.addEventListener('input', u); u(); return el;
+}
+function setPlay(btn, on) { btn.textContent = on ? 'Pause' : 'Play'; btn.setAttribute('aria-pressed', on); }
+function rk4(f, y, t, dt) {
+  const k1 = f(y, t), y2 = y.map((v, i) => v + dt / 2 * k1[i]), k2 = f(y2, t + dt / 2), y3 = y.map((v, i) => v + dt / 2 * k2[i]), k3 = f(y3, t + dt / 2), y4 = y.map((v, i) => v + dt * k3[i]), k4 = f(y4, t + dt);
+  return y.map((v, i) => v + dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+}
+
+/* ================= TOGGLE ================= */
+const TG = {a1: 10, a2: 10, b: 2, g: 2, om: 12, noise: false, y: [8, 0.5], t: 0, hist: [], pulses: [], pulse: null, running: true, trail: []};
+const tgF = (y, t) => {
+  const [u, v] = y; const pu = TG.pulse && t < TG.pulse.end && TG.pulse.which === 'u', pv = TG.pulse && t < TG.pulse.end && TG.pulse.which === 'v';
+  return [(pu ? TG.a1 : TG.a1 / (1 + Math.pow(Math.max(v, 0), TG.b))) - u, (pv ? TG.a2 : TG.a2 / (1 + Math.pow(Math.max(u, 0), TG.g))) - v];
+};
+function tgFixed(a1, a2, b, g) {
+  const f = u => a1 / (1 + Math.pow(a2 / (1 + Math.pow(u, g)), b)) - u;
+  const pts = [], M = 600, top = a1 + 1;
+  let pu = 1e-6, pf = f(pu);
+  for (let i = 1; i <= M; i++) {
+    const u = top * Math.pow(i / M, 2), fu = f(u);
+    if (pf === 0 || (pf > 0) !== (fu > 0)) {
+      let lo = pu, hi = u, flo = pf;
+      for (let k = 0; k < 60; k++) { const m = (lo + hi) / 2, fm = f(m); if ((fm > 0) === (flo > 0)) { lo = m; flo = fm; } else hi = m; }
+      const us = (lo + hi) / 2, vs = a2 / (1 + Math.pow(us, g));
+      const dudv = -a1 * b * Math.pow(vs, b - 1) / Math.pow(1 + Math.pow(vs, b), 2), dvdu = -a2 * g * Math.pow(us, g - 1) / Math.pow(1 + Math.pow(us, g), 2);
+      const det = 1 - dudv * dvdu;
+      pts.push({u: us, v: vs, stable: det > 0});
+    }
+    pu = u; pf = fu;
+  }
+  return pts;
+}
+function tgSSA(dtTotal) {
+  const Om = TG.om; let U = Math.round(TG.y[0] * Om), V = Math.round(TG.y[1] * Om), t = TG.t, tEnd = t + dtTotal;
+  while (true) {
+    const pu = TG.pulse && t < TG.pulse.end && TG.pulse.which === 'u', pv = TG.pulse && t < TG.pulse.end && TG.pulse.which === 'v';
+    const r1 = Om * (pu ? TG.a1 : TG.a1 / (1 + Math.pow(V / Om, TG.b))), r2 = U, r3 = Om * (pv ? TG.a2 : TG.a2 / (1 + Math.pow(U / Om, TG.g))), r4 = V, R = r1 + r2 + r3 + r4;
+    const tau = -Math.log(Math.random()) / R;
+    if (t + tau > tEnd) break;
+    t += tau; let x = Math.random() * R;
+    if ((x -= r1) < 0) U++; else if ((x -= r2) < 0) U--; else if ((x -= r3) < 0) V++; else V--;
+  }
+  TG.y = [U / Om, V / Om]; TG.t = tEnd;
+}
+function tgAdvance(dt) {
+  if (TG.noise) tgSSA(dt);
+  else { const h = 0.01; for (let s = 0; s < Math.round(dt / h); s++) { TG.y = rk4(tgF, TG.y, TG.t, h); TG.t += h; } }
+  TG.hist.push([TG.t, TG.y[0], TG.y[1]]);
+  while (TG.hist.length && TG.hist[0][0] < TG.t - 60) TG.hist.shift();
+  TG.trail.push([TG.y[0], TG.y[1]]); if (TG.trail.length > 400) TG.trail.shift();
+  if (TG.pulse && TG.t > TG.pulse.end) TG.pulse = null;
+}
+function tgPulse(which) { TG.pulse = {which, start: TG.t, end: TG.t + 4}; TG.pulses.push(TG.pulse); TG.running = true; setPlay($('tg-play'), true); }
+function tgDraw() {
+  const fps = tgFixed(TG.a1, TG.a2, TG.b, TG.g);
+  const stable = fps.filter(p => p.stable);
+  // phase
+  {
+    const [c, w, h] = fit($('tg-phase')); const M = Math.max(TG.a1, TG.a2) * (TG.noise ? 1.4 : 1.08) + 0.5;
+    const A = axes(c, w, h, {x0: 0, x1: M, y0: 0, y1: M, xl: 'u', yl: 'v'});
+    c.strokeStyle = TH.mut; c.globalAlpha = .35; c.lineWidth = 1;
+    const saveP = TG.pulse; TG.pulse = null;
+    for (let i = 1; i < 14; i++) for (let j = 1; j < 14; j++) {
+      const u = M * i / 14, v = M * j / 14, [du, dv] = tgF([u, v], 0), L = Math.hypot(du, dv) || 1, s = M / 14 * .38;
+      const x0 = A.X(u), y0 = A.Y(v), x1 = A.X(u + du / L * s), y1 = A.Y(v + dv / L * s);
+      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+      const an = Math.atan2(y1 - y0, x1 - x0); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - 4 * Math.cos(an - .5), y1 - 4 * Math.sin(an - .5)); c.moveTo(x1, y1); c.lineTo(x1 - 4 * Math.cos(an + .5), y1 - 4 * Math.sin(an + .5)); c.stroke();
+    }
+    TG.pulse = saveP; c.globalAlpha = 1;
+    const nu = [], nv = [];
+    for (let i = 0; i <= 300; i++) { const v = M * i / 300; nu.push([A.X(TG.a1 / (1 + Math.pow(v, TG.b))), A.Y(v)]); const u = M * i / 300; nv.push([A.X(u), A.Y(TG.a2 / (1 + Math.pow(u, TG.g)))]); }
+    line(c, nu, TH.c1, 2.2); line(c, nv, TH.c2, 2.2);
+    c.save(); c.beginPath(); c.rect(A.pad.l, A.pad.t, w - A.pad.l - A.pad.r, h - A.pad.t - A.pad.b); c.clip();
+    c.globalAlpha = TG.noise ? .35 : 1; line(c, (TG.noise ? TG.trail.slice(-120) : TG.trail).map(p => [A.X(p[0]), A.Y(p[1])]), TH.c3, TG.noise ? 1 : 1.4); c.globalAlpha = 1; c.restore();
+    for (const p of fps) { c.beginPath(); c.arc(A.X(p.u), A.Y(p.v), 5.5, 0, 7); if (p.stable) { c.fillStyle = TH.ink; c.fill(); } else { c.fillStyle = TH.card; c.fill(); c.strokeStyle = TH.ink; c.lineWidth = 1.6; c.stroke(); } }
+    c.beginPath(); c.arc(A.X(TG.y[0]), A.Y(TG.y[1]), 6, 0, 7); c.fillStyle = TH.c3; c.fill();
+    TG.phaseA = A; TG.phaseM = M;
+  }
+  // bifurcation
+  {
+    const [c, w, h] = fit($('tg-bif')); const amax = 20, M = amax + 1;
+    const A = axes(c, w, h, {x0: 0, x1: amax, y0: 0, y1: M, xl: 'αᵤ', yl: 'u at steady state'});
+    const branches = [];
+    for (let i = 1; i <= 240; i++) {
+      const a = amax * i / 240; const f = tgFixed(a, TG.a2, TG.b, TG.g);
+      f.forEach(p => branches.push([a, p.u, p.stable]));
+    }
+    for (const [a, u, s] of branches) { c.fillStyle = s ? TH.ink : TH.mut; const x = A.X(a), y = A.Y(u); if (s) c.fillRect(x - 1.3, y - 1.3, 2.6, 2.6); else if (Math.round(a * 12) % 2) c.fillRect(x - 1, y - 1, 2, 2); }
+    c.strokeStyle = TH.c3; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(A.X(TG.a1), A.pad.t); c.lineTo(A.X(TG.a1), h - A.pad.b); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.arc(A.X(TG.a1), A.Y(TG.y[0]), 5.5, 0, 7); c.fillStyle = TH.c3; c.fill();
+  }
+  // time
+  {
+    const [c, w, h] = fit($('tg-time')); const t1 = Math.max(60, TG.t), t0 = t1 - 60, M = Math.max(TG.a1, TG.a2) * 1.1 + .5;
+    const A = axes(c, w, h, {x0: t0, x1: t1, y0: 0, y1: M, xl: 'time (protein lifetimes)'});
+    c.fillStyle = 'rgba(216,90,48,.14)';
+    for (const p of TG.pulses) { if (p.end < t0) continue; const x0 = A.X(Math.max(t0, p.start)), x1 = A.X(Math.min(t1, p.end)); c.fillRect(x0, A.pad.t, x1 - x0, h - A.pad.t - A.pad.b); c.fillStyle = TH.c3; c.font = '11px Archivo, sans-serif'; c.textAlign = 'left'; c.fillText('pulse ' + p.which, x0 + 3, A.pad.t + 8); c.fillStyle = 'rgba(216,90,48,.14)'; }
+    line(c, TG.hist.map(p => [A.X(p[0]), A.Y(p[1])]), TH.c1, 2); line(c, TG.hist.map(p => [A.X(p[0]), A.Y(p[2])]), TH.c2, 2);
+  }
+  // status
+  const bist = stable.length >= 2;
+  $('tg-status').textContent = bist ? 'Bistable: two stable states' : 'Monostable: one stable state';
+  $('tg-status').className = 'status ' + (bist ? 'ok' : 'no');
+  const hi = TG.y[0] > TG.y[1] ? 'u is high, v is off' : 'v is high, u is off';
+  $('tg-sub').textContent = (TG.pulse ? `Pulsing ${TG.pulse.which}… ` : '') + `Now ${hi}.` + (bist ? ' The circuit will remember this after any pulse ends.' : ' There is only one place to settle, so no memory.');
+}
+$('tg-phase').addEventListener('click', e => {
+  const A = TG.phaseA; if (!A) return; const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const M = TG.phaseM, w = r.width, h = +e.currentTarget.getAttribute('height');
+  const u = (x - A.pad.l) / (w - A.pad.l - A.pad.r) * M, v = (h - A.pad.b - y) / (h - A.pad.t - A.pad.b) * M;
+  if (u < 0 || v < 0) return; TG.y = [u, v]; TG.trail = []; TG.running = true; setPlay($('tg-play'), true);
+});
+const s2 = v => v.toFixed(1);
+bindSlider('tg-a1', s2, v => TG.a1 = v); bindSlider('tg-a2', s2, v => TG.a2 = v); bindSlider('tg-b', s2, v => TG.b = v); bindSlider('tg-g', s2, v => TG.g = v);
+bindSlider('tg-om', v => v, v => TG.om = v);
+$('tg-noise').onchange = e => TG.noise = e.target.checked;
+$('tg-noisy').onclick = () => { for (const [id, v] of [['tg-a1', 3], ['tg-a2', 3], ['tg-b', 2], ['tg-g', 2], ['tg-om', 5]]) { $(id).value = v; $(id).dispatchEvent(new Event('input')); } $('tg-noise').checked = true; TG.noise = true; TG.running = true; setPlay($('tg-play'), true); };
+$('tg-pu').onclick = () => tgPulse('u'); $('tg-pv').onclick = () => tgPulse('v');
+$('tg-play').onclick = () => { TG.running = !TG.running; setPlay($('tg-play'), TG.running); };
+
+/* ================= REPRESSILATOR ================= */
+const RP = {a: 216, a0f: .001, n: 2, b: 5, y: null, t: 0, hist: [], running: true, trail: [], mrna: true, peaks: []};
+const rpF = y => {
+  const a0 = RP.a * RP.a0f, o = new Array(6);
+  for (let i = 0; i < 3; i++) { const j = (i + 2) % 3; o[i] = -y[i] + RP.a / (1 + Math.pow(Math.max(y[3 + j], 0), RP.n)) + a0; o[3 + i] = -RP.b * (y[3 + i] - y[i]); }
+  return o;
+};
+function rpReset() { RP.y = [1, 0, 0, 2, 1, 3]; RP.t = 0; RP.hist = []; RP.trail = []; RP.peaks = []; }
+function rpOsc(a, n, b, a0f) {
+  const a0 = a * a0f; let lo = 0, hi = a + a0 + 1;
+  for (let k = 0; k < 60; k++) { const p = (lo + hi) / 2; if (a / (1 + Math.pow(p, n)) + a0 - p > 0) lo = p; else hi = p; }
+  const p = (lo + hi) / 2, X = a * n * Math.pow(p, n - 1) / Math.pow(1 + Math.pow(p, n), 2);
+  return X >= 2 || (b + 1) * (b + 1) / b < 3 * X * X / (4 - 2 * X);
+}
+let rpMapCache = null;
+function rpMap() {
+  const key = [RP.b, RP.a0f].join();
+  if (rpMapCache && rpMapCache.key === key) return rpMapCache;
+  const GX = 120, GY = 80, g = new Uint8Array(GX * GY);
+  for (let j = 0; j < GY; j++) for (let i = 0; i < GX; i++) g[j * GX + i] = rpOsc(Math.pow(10, 4 * (i + .5) / GX), 1 + 3 * (j + .5) / GY, RP.b, RP.a0f) ? 1 : 0;
+  return rpMapCache = {key, g, GX, GY};
+}
+function rpAdvance(dt) {
+  const h = 0.005;
+  for (let s = 0; s < Math.round(dt / h); s++) {
+    const prev = RP.y[3]; RP.y = rk4(rpF, RP.y, RP.t, h); RP.t += h;
+    const L = RP.hist.length;
+    if (L > 2) { const a = RP.hist[L - 2][4], bb = RP.hist[L - 1][4]; }
+    RP._d = RP.y[3] - prev;
+    if (RP._pd > 0 && RP._d <= 0) { RP.peaks.push([RP.t, RP.y[3]]); if (RP.peaks.length > 8) RP.peaks.shift(); }
+    RP._pd = RP._d;
+  }
+  RP.hist.push([RP.t, ...RP.y]);
+  while (RP.hist.length && RP.hist[0][0] < RP.t - 60) RP.hist.shift();
+  RP.trail.push([RP.y[3], RP.y[4]]); if (RP.trail.length > 1500) RP.trail.shift();
+}
+function rpDraw() {
+  const osc = rpOsc(RP.a, RP.n, RP.b, RP.a0f);
+  const pmax = Math.max(5, ...RP.hist.map(r => Math.max(r[4], r[5], r[6]))) * 1.08;
+  {
+    const [c, w, h] = fit($('rp-time')); const t1 = Math.max(60, RP.t), t0 = t1 - 60;
+    const A = axes(c, w, h, {x0: t0, x1: t1, y0: 0, y1: pmax, xl: 'time (mRNA lifetimes)'});
+    const cols = [TH.c1, TH.c2, TH.c3];
+    if (RP.mrna) for (let i = 0; i < 3; i++) line(c, RP.hist.map(r => [A.X(r[0]), A.Y(r[1 + i])]), cols[i], 1, [3, 3]);
+    for (let i = 0; i < 3; i++) line(c, RP.hist.map(r => [A.X(r[0]), A.Y(r[4 + i])]), cols[i], 2.2);
+  }
+  {
+    const [c, w, h] = fit($('rp-phase'));
+    const A = axes(c, w, h, {x0: 0, x1: pmax, y0: 0, y1: pmax, xl: 'LacI', yl: 'TetR'});
+    const n = RP.trail.length;
+    for (let k = 1; k < n; k++) { c.strokeStyle = TH.c3; c.globalAlpha = .15 + .85 * k / n; c.lineWidth = 1.6; c.beginPath(); c.moveTo(A.X(RP.trail[k - 1][0]), A.Y(RP.trail[k - 1][1])); c.lineTo(A.X(RP.trail[k][0]), A.Y(RP.trail[k][1])); c.stroke(); }
+    c.globalAlpha = 1; c.beginPath(); c.arc(A.X(RP.y[3]), A.Y(RP.y[4]), 5, 0, 7); c.fillStyle = TH.c3; c.fill();
+  }
+  {
+    const [c, w, h] = fit($('rp-map')); const m = rpMap();
+    const A = axes(c, w, h, {x0: 1, x1: 1e4, y0: 1, y1: 4, logx: true, xl: 'α (log scale)', yl: 'n'});
+    const pw = (w - A.pad.l - A.pad.r) / m.GX, ph = (h - A.pad.t - A.pad.b) / m.GY;
+    c.fillStyle = 'rgba(216,90,48,.55)';
+    for (let j = 0; j < m.GY; j++) for (let i = 0; i < m.GX; i++) if (m.g[j * m.GX + i]) c.fillRect(A.pad.l + i * pw, h - A.pad.b - (j + 1) * ph, pw + .5, ph + .5);
+    const x = A.X(RP.a), y = A.Y(RP.n);
+    c.strokeStyle = TH.ink; c.lineWidth = 2; c.beginPath(); c.arc(x, y, 6, 0, 7); c.stroke(); c.beginPath(); c.moveTo(x - 10, y); c.lineTo(x + 10, y); c.moveTo(x, y - 10); c.lineTo(x, y + 10); c.stroke();
+    RP.mapA = A;
+  }
+  $('rp-status').textContent = osc ? 'Oscillates' : 'Settles to a steady state';
+  $('rp-status').className = 'status ' + (osc ? 'ok' : 'no');
+  let per = '';
+  if (osc && RP.peaks.length >= 3) { const P = RP.peaks; per = (P[P.length - 1][0] - P[P.length - 2][0]); }
+  $('rp-sub').textContent = osc ? (per ? `Period about ${per.toFixed(1)} mRNA lifetimes. Kick it and it returns to the same cycle: a stable limit cycle.` : 'Waiting for a few peaks to measure the period…') : 'The single steady state is stable, so any oscillation dies away. Move the crosshair into the orange region.';
+  $('rp-period').textContent = per ? `period ≈ ${per.toFixed(1)}` : '';
+}
+$('rp-map').addEventListener('click', e => {
+  const A = RP.mapA; if (!A) return; const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, w = r.width, h = +e.currentTarget.getAttribute('height');
+  const fx = (x - A.pad.l) / (w - A.pad.l - A.pad.r), fy = (h - A.pad.b - y) / (h - A.pad.t - A.pad.b);
+  if (fx < 0 || fx > 1 || fy < 0 || fy > 1) return;
+  $('rp-a').value = (4 * fx).toFixed(2); $('rp-a').dispatchEvent(new Event('input'));
+  $('rp-n').value = (1 + 3 * fy).toFixed(2); $('rp-n').dispatchEvent(new Event('input'));
+});
+bindSlider('rp-a', v => fmtN(Math.round(Math.pow(10, v) * 10) / 10), v => { RP.a = Math.pow(10, v); RP.peaks = []; });
+bindSlider('rp-a0', v => (v * 100).toFixed(1) + '%', v => { RP.a0f = v; RP.peaks = []; });
+bindSlider('rp-n', v => v.toFixed(2), v => { RP.n = v; RP.peaks = []; });
+bindSlider('rp-b', v => Math.pow(10, v).toFixed(2), v => { RP.b = Math.pow(10, v); RP.peaks = []; });
+$('rp-mrna').onchange = e => RP.mrna = e.target.checked;
+$('rp-kick').onclick = () => { RP.y = RP.y.map((v, i) => i >= 3 ? v * (0.3 + 1.4 * Math.random()) + Math.random() * 20 : v); RP.peaks = []; };
+$('rp-reset').onclick = rpReset;
+$('rp-play').onclick = () => { RP.running = !RP.running; setPlay($('rp-play'), RP.running); };
+rpReset();
+
+/* ================= CHAINS ================= */
+const CH = {N: 3, n: 10, a: 100, y: null, t: 0, hist: [], running: true};
+const chF = y => { const o = new Array(CH.N); o[0] = CH.a / (1 + Math.pow(Math.max(y[CH.N - 1], 0), CH.n)) - y[0]; for (let k = 1; k < CH.N; k++) o[k] = y[k - 1] - y[k]; return o; };
+const secThr = N => N <= 2 ? Infinity : Math.pow(1 / Math.cos(Math.PI / N), N);
+function chSteady() { let lo = 0, hi = CH.a + 1; for (let k = 0; k < 80; k++) { const z = (lo + hi) / 2; if (z * (1 + Math.pow(z, CH.n)) < CH.a) lo = z; else hi = z; } return (lo + hi) / 2; }
+function chReset() { const z = chSteady(); CH.y = Array.from({length: CH.N}, (_, k) => z * (k === 0 ? 1.6 : 0.4)); CH.t = 0; CH.hist = []; }
+function chAdvance(dt) { const h = 0.01; for (let s = 0; s < Math.round(dt / h); s++) { CH.y = rk4(chF, CH.y, CH.t, h); CH.t += h; } CH.hist.push([CH.t, ...CH.y]); while (CH.hist.length && CH.hist[0][0] < CH.t - 80) CH.hist.shift(); }
+function mix(a, b, f) { const pa = a.match(/\w\w/g).map(x => parseInt(x, 16)), pb = b.match(/\w\w/g).map(x => parseInt(x, 16)); return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * f)).join(',')})`; }
+function chDraw() {
+  const z = chSteady(), K = CH.n * Math.pow(z, CH.n) / (1 + Math.pow(z, CH.n)), thr = secThr(CH.N), osc = K > thr;
+  {
+    const [c, w, h] = fit($('ch-time')); const t1 = Math.max(80, CH.t), t0 = t1 - 80;
+    const ymax = Math.max(1, ...CH.hist.map(r => Math.max(...r.slice(1)))) * 1.08;
+    const A = axes(c, w, h, {x0: t0, x1: t1, y0: 0, y1: ymax, xl: 'time (stage lifetimes)'});
+    for (let k = 0; k < CH.N; k++) line(c, CH.hist.map(r => [A.X(r[0]), A.Y(r[1 + k])]), mix('7F77DD', 'D85A30', CH.N === 1 ? 0 : k / (CH.N - 1)), k === 0 || k === CH.N - 1 ? 2.2 : 1.2);
+  }
+  {
+    const [c, w, h] = fit($('ch-thr'));
+    const A = axes(c, w, h, {x0: 1.5, x1: 12.5, y0: 0, y1: 16, xt: [3, 4, 5, 6, 8, 10, 12], yt: [0, 1, 4, 8, 12, 16], xl: 'N stages', yl: 'Hill n needed'});
+    c.fillStyle = 'rgba(216,90,48,.10)'; c.beginPath(); c.moveTo(A.X(3), A.Y(16));
+    for (let N = 3; N <= 12.5; N += 0.05) c.lineTo(A.X(N), A.Y(Math.min(16, secThr(N))));
+    c.lineTo(A.X(12.5), A.Y(16)); c.closePath(); c.fill();
+    const pts = []; for (let N = 2.6; N <= 12.5; N += 0.02) pts.push([A.X(N), A.Y(Math.min(16.5, secThr(N)))]);
+    line(c, pts, TH.ink, 2);
+    for (let N = 3; N <= 12; N++) { c.beginPath(); c.arc(A.X(N), A.Y(secThr(N)), 3, 0, 7); c.fillStyle = TH.ink; c.fill(); }
+    c.fillStyle = TH.mut; c.font = '11px Archivo, sans-serif'; c.textAlign = 'left'; c.fillText('oscillates above the curve', A.X(5.2), A.Y(13));
+    c.fillText('8', A.X(3) + 6, A.Y(8)); c.fillText('4', A.X(4) + 6, A.Y(4) - 6);
+    const yv = Math.min(16, K);
+    c.beginPath(); c.arc(A.X(CH.N), A.Y(yv), 7, 0, 7); c.strokeStyle = TH.c3; c.lineWidth = 2.5; c.stroke();
+    c.fillStyle = TH.c3; c.fillText('loop gain now', A.X(CH.N) + 10, A.Y(yv) + 4);
+  }
+  {
+    const [c, w, h] = fit($('ch-loop')); c.clearRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2, R = Math.min(w, h) * .36, r = Math.max(9, Math.min(22, 70 / CH.N));
+    const ang = k => -Math.PI / 2 + 2 * Math.PI * k / CH.N;
+    for (let k = 0; k < CH.N; k++) {
+      const a0 = ang(k) + r / R * 1.2, a1 = ang(k + 1) - r / R * 1.2, rep = k === CH.N - 1;
+      c.strokeStyle = rep ? TH.bad : TH.good; c.lineWidth = 2.2; c.beginPath(); c.arc(cx, cy, R, a0, a1 < a0 ? a1 + 2 * Math.PI : a1); c.stroke();
+      const ex = cx + R * Math.cos(a1), ey = cy + R * Math.sin(a1), tan = a1 + Math.PI / 2;
+      if (rep) { c.beginPath(); c.moveTo(ex - 7 * Math.cos(a1), ey - 7 * Math.sin(a1)); c.lineTo(ex + 7 * Math.cos(a1), ey + 7 * Math.sin(a1)); c.stroke(); }
+      else { c.fillStyle = TH.good; c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex - 8 * Math.cos(tan - .45), ey - 8 * Math.sin(tan - .45)); c.lineTo(ex - 8 * Math.cos(tan + .45), ey - 8 * Math.sin(tan + .45)); c.fill(); }
+    }
+    for (let k = 0; k < CH.N; k++) {
+      const x = cx + R * Math.cos(ang(k)), y = cy + R * Math.sin(ang(k));
+      const v = CH.y[k] / Math.max(1e-9, ...CH.y);
+      c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = mix('7F77DD', 'D85A30', CH.N === 1 ? 0 : k / (CH.N - 1)); c.globalAlpha = .2 + .8 * v; c.fill(); c.globalAlpha = 1;
+      c.strokeStyle = TH.ink; c.lineWidth = 1; c.stroke();
+      c.fillStyle = TH.ink; c.font = `500 ${Math.min(13, r)}px Archivo, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(k + 1, x, y);
+    }
+    c.font = '12px Archivo, sans-serif'; c.fillStyle = TH.mut; c.textBaseline = 'alphabetic';
+    c.fillText(CH.N === 3 ? 'gene → mRNA → enzyme ⊣ gene' : `${CH.N - 1} activating steps, then one repression`, cx, h - 8);
+  }
+  $('ch-status').textContent = CH.N <= 2 ? 'Two stages can never oscillate' : (osc ? 'Oscillates' : 'Settles to a steady state');
+  $('ch-status').className = 'status ' + (osc && CH.N > 2 ? 'ok' : 'no');
+  $('ch-sub').textContent = CH.N <= 2 ? 'With only two stages the threshold is infinite: the loop has too little delay.' : `Loop gain ${K.toFixed(2)} against a threshold of ${thr.toFixed(2)} for ${CH.N} stages.` + (K < CH.n * .9 ? ' Gain is below n because production a is low; raise a to push it up.' : '');
+}
+bindSlider('ch-N', v => v, v => { CH.N = v; chReset(); });
+bindSlider('ch-n', v => v.toFixed(1), v => CH.n = v);
+bindSlider('ch-a', v => fmtN(Math.round(Math.pow(10, v) * 10) / 10), v => CH.a = Math.pow(10, v));
+$('ch-reset').onclick = chReset;
+$('ch-play').onclick = () => { CH.running = !CH.running; setPlay($('ch-play'), CH.running); };
+chReset();
+
+/* ================= YEAST ================= */
+const YN = ['Cln3', 'MBF', 'SBF', 'Cln1,2', 'Cdh1', 'Swi5', 'Cdc20', 'Clb5,6', 'Sic1', 'Clb1,2', 'Mcm1'];
+const YI = Object.fromEntries(YN.map((n, i) => [n, i]));
+const YACT = [['Cln3', 'MBF'], ['Cln3', 'SBF'], ['MBF', 'Clb5,6'], ['SBF', 'Cln1,2'], ['Clb5,6', 'Clb1,2'], ['Clb5,6', 'Mcm1'], ['Clb1,2', 'Mcm1'], ['Mcm1', 'Cdc20'], ['Mcm1', 'Clb1,2'], ['Mcm1', 'Swi5'], ['Cdc20', 'Swi5'], ['Cdc20', 'Cdh1'], ['Cdc20', 'Sic1'], ['Swi5', 'Sic1'], ['Clb1,2', 'Cdc20']];
+const YINH = [['Cln1,2', 'Sic1'], ['Cln1,2', 'Cdh1'], ['Clb5,6', 'Sic1'], ['Clb5,6', 'Cdh1'], ['Clb1,2', 'Sic1'], ['Clb1,2', 'Cdh1'], ['Clb1,2', 'SBF'], ['Clb1,2', 'MBF'], ['Clb1,2', 'Swi5'], ['Sic1', 'Clb5,6'], ['Sic1', 'Clb1,2'], ['Cdh1', 'Clb1,2'], ['Cdc20', 'Clb5,6'], ['Cdc20', 'Clb1,2']];
+const YSELF = new Set(['Cln3', 'Cln1,2', 'Swi5', 'Cdc20', 'Mcm1']);
+const YPOS = {'Cln3': [.5, .06], 'SBF': [.3, .2], 'MBF': [.7, .2], 'Cln1,2': [.18, .38], 'Clb5,6': [.82, .38], 'Sic1': [.4, .48], 'Cdh1': [.6, .48], 'Clb1,2': [.5, .66], 'Mcm1': [.82, .8], 'Cdc20': [.5, .93], 'Swi5': [.18, .8]};
+const YE = {ko: new Set(), state: 0, hist: [], running: false, koMode: false, basins: null, attr: null};
+const YDESC = {'Cln3': 'cell-size signal', 'MBF': 'S-phase transcription factor', 'SBF': 'G1/S transcription factor', 'Cln1,2': 'G1 cyclins', 'Cdh1': 'degrades Clb1,2', 'Swi5': 'makes Sic1', 'Cdc20': 'Cdc20 and Cdc14, exit from mitosis', 'Clb5,6': 'S-phase cyclins', 'Sic1': 'cyclin inhibitor', 'Clb1,2': 'mitotic cyclins', 'Mcm1': 'Mcm1/SFF, mitotic transcription'};
+let YIN = [];
+function yBuild() { YIN = YN.map(() => []); for (const [a, b] of YACT) YIN[YI[b]].push([YI[a], 1]); for (const [a, b] of YINH) YIN[YI[b]].push([YI[a], -1]); }
+function yStep(s) {
+  let o = 0;
+  for (let j = 0; j < 11; j++) {
+    if (YE.ko.has(j)) continue;
+    let tot = 0; for (const [i, w] of YIN[j]) if (!YE.ko.has(i) && (s >> i & 1)) tot += w;
+    let v; if (tot > 0) v = 1; else if (tot < 0) v = 0; else v = YSELF.has(YN[j]) ? 0 : (s >> j & 1);
+    if (v) o |= 1 << j;
+  }
+  return o;
+}
+function yBasins() {
+  const S = 2048, dest = new Int32Array(S).fill(-1), attrs = new Map();
+  let free = 0; for (let j = 0; j < 11; j++) if (!YE.ko.has(j)) free |= 1 << j;
+  for (let s0 = 0; s0 < S; s0++) {
+    if (s0 & ~free) continue;
+    if (dest[s0] >= 0) continue;
+    const path = [], seen = new Map(); let s = s0;
+    while (dest[s] < 0 && !seen.has(s)) { seen.set(s, path.length); path.push(s); s = yStep(s); }
+    let id;
+    if (dest[s] >= 0) id = dest[s];
+    else { const cyc = path.slice(seen.get(s)); const key = Math.min(...cyc); if (!attrs.has(key)) attrs.set(key, {states: cyc, size: 0, id: attrs.size}); id = key; }
+    for (const p of path) dest[p] = id;
+  }
+  for (let s = 0; s < S; s++) if (!(s & ~free)) attrs.get(dest[s]).size++;
+  const list = [...attrs.entries()].map(([k, v]) => ({key: k, ...v})).sort((a, b) => b.size - a.size);
+  const total = list.reduce((a, b) => a + b.size, 0);
+  const bh = document.getElementById('ye-bh'); if (bh) bh.textContent = `Where all ${total.toLocaleString('en-GB')} states end up` + (YE.ko.size ? ` (${YE.ko.size} knocked out)` : '');
+  YE.dest = dest; YE.attr = list; YE.total = total;
+}
+const G1 = (1 << YI['Cdh1']) | (1 << YI['Sic1']);
+function yLabel(st) {
+  if (st === G1) return 'G1: resting';
+  const on = YN.filter((_, i) => st >> i & 1);
+  return on.length ? on.join(', ') : 'all off';
+}
+function ySet(s) { YE.state = s; YE.hist = [s]; }
+function yAdvance() { YE.state = yStep(YE.state); YE.hist.push(YE.state); if (YE.hist.length > 40) YE.hist.shift(); }
+function yRenderBars() {
+  const el = $('ye-bars'); el.innerHTML = '';
+  const cur = YE.dest ? YE.dest[YE.state] : null;
+  YE.attr.forEach(a => {
+    const d = document.createElement('div'); d.className = 'bar' + (a.key === cur ? ' cur' : '');
+    const pct = 100 * a.size / YE.total;
+    d.innerHTML = `<div class="track"><div class="fill" style="width:${pct}%"></div></div><b>${a.size}</b><div class="nm">${a.states.length > 1 ? 'cycle of ' + a.states.length + ': ' : ''}${yLabel(a.states[0])} · ${pct.toFixed(1)}%</div>`;
+    d.onclick = () => ySet(a.states[0]);
+    el.appendChild(d);
+  });
+}
+function yDraw() {
+  {
+    const [c, w, h] = fit($('ye-net')); c.clearRect(0, 0, w, h);
+    const P = n => [YPOS[n][0] * (w - 80) + 40, YPOS[n][1] * (h - 50) + 25];
+    const R = Math.min(30, w / 15);
+    const edge = (a, b, col, rep) => {
+      const ko = YE.ko.has(YI[a]) || YE.ko.has(YI[b]);
+      const act = (YE.state >> YI[a] & 1) && !ko;
+      let [x0, y0] = P(a), [x1, y1] = P(b);
+      const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+      const bend = 18, mx = (x0 + x1) / 2 - uy * bend, my = (y0 + y1) / 2 + ux * bend;
+      const sx = x0 + ux * R, sy = y0 + uy * R;
+      const ex = x1 - (x1 - mx) / Math.hypot(x1 - mx, y1 - my) * (R + 3), ey = y1 - (y1 - my) / Math.hypot(x1 - mx, y1 - my) * (R + 3);
+      c.globalAlpha = ko ? .12 : act ? 1 : .3; c.strokeStyle = col; c.lineWidth = act ? 2.4 : 1.4;
+      c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(mx, my, ex, ey); c.stroke();
+      const an = Math.atan2(ey - my, ex - mx);
+      if (rep) { c.beginPath(); c.moveTo(ex - 6 * Math.sin(an), ey + 6 * Math.cos(an)); c.lineTo(ex + 6 * Math.sin(an), ey - 6 * Math.cos(an)); c.stroke(); }
+      else { c.fillStyle = col; c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex - 9 * Math.cos(an - .4), ey - 9 * Math.sin(an - .4)); c.lineTo(ex - 9 * Math.cos(an + .4), ey - 9 * Math.sin(an + .4)); c.fill(); }
+      c.globalAlpha = 1;
+    };
+    for (const [a, b] of YINH) edge(a, b, TH.bad, true);
+    for (const [a, b] of YACT) edge(a, b, TH.good, false);
+    YE.nodeXY = {};
+    for (const n of YN) {
+      const [x, y] = P(n), i = YI[n], on = YE.state >> i & 1, ko = YE.ko.has(i);
+      YE.nodeXY[n] = [x, y, R];
+      c.beginPath(); c.arc(x, y, R, 0, 7); c.fillStyle = ko ? TH.grid : on ? TH.acc : TH.card; c.fill();
+      c.lineWidth = 1.5; c.strokeStyle = ko ? TH.mut : TH.ink; c.setLineDash(ko ? [3, 3] : []); c.stroke(); c.setLineDash([]);
+      if (YSELF.has(n) && !ko) { c.strokeStyle = TH.mut; c.lineWidth = 1.2; c.beginPath(); c.arc(x + R * .75, y - R * .75, 6, Math.PI * .1, Math.PI * 1.6); c.stroke(); }
+      c.fillStyle = on && !ko ? '#fff' : TH.ink; c.font = `500 ${Math.max(10, Math.min(13, R * .45))}px Archivo, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(ko ? '✕ ' + n : n, x, y);
+    }
+  }
+  {
+    const [c, w, h] = fit($('ye-hist')); c.clearRect(0, 0, w, h);
+    const left = 34, top = 74, cw = (w - left - 6) / 11, rows = YE.hist.length, rh = Math.min(22, (h - top - 6) / Math.max(rows, 14));
+    c.font = '11px Archivo, sans-serif'; c.fillStyle = TH.mut;
+    YN.forEach((n, i) => { c.save(); c.translate(left + (i + .5) * cw, top - 6); c.rotate(-Math.PI / 2.6); c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = YE.ko.has(i) ? TH.mut : TH.ink; c.fillText(n, 0, 0); c.restore(); });
+    YE.hist.forEach((s, r) => {
+      c.fillStyle = TH.mut; c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillText(r, left - 6, top + (r + .5) * rh);
+      for (let i = 0; i < 11; i++) { c.fillStyle = YE.ko.has(i) ? TH.grid : (s >> i & 1) ? TH.acc : TH.bg; c.fillRect(left + i * cw + 1, top + r * rh + 1, cw - 2, rh - 2); }
+      if (r > 0 && s === YE.hist[r - 1]) { c.fillStyle = TH.mut; c.textAlign = 'left'; }
+    });
+  }
+  const nxt = yStep(YE.state), fixed = nxt === YE.state;
+  const a = YE.attr.find(x => x.key === YE.dest[YE.state]);
+  $('ye-status').textContent = fixed ? (YE.state === G1 ? 'At rest in G1' : 'Stuck at a fixed point') : 'Cycling…';
+  $('ye-status').className = 'status ' + (fixed && YE.state !== G1 ? 'no' : 'ok');
+  $('ye-sub').textContent = fixed ? (YE.state === G1 ? 'Waiting for the cell to grow. Press "Cell grows" to start a new cycle.' : `This is one of the minor attractors (${a ? a.size : '?'} of ${YE.total} states end here). A real cell would be arrested.`) : `Heading for: ${a ? yLabel(a.states[0]) : '?'} (basin of ${a ? a.size : '?'} states).`;
+  yRenderBars();
+}
+$('ye-net').addEventListener('click', e => {
+  const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  for (const n of YN) { const [nx, ny, R] = YE.nodeXY[n]; if (Math.hypot(x - nx, y - ny) < R) {
+    const i = YI[n];
+    if (YE.koMode) { YE.ko.has(i) ? YE.ko.delete(i) : YE.ko.add(i); YE.state &= ~(1 << i); yBasins(); ySet(YE.state); }
+    else if (!YE.ko.has(i)) { YE.state ^= 1 << i; YE.hist.push(YE.state); }
+    YE.running = false; setPlay($('ye-play'), false); return; } }
+});
+$('ye-ko').onchange = e => { YE.koMode = e.target.checked; $('ye-hint').textContent = YE.koMode ? 'click a node to delete or restore it' : 'click a node to switch it on or off'; };
+$('ye-start').onclick = () => { ySet(G1 | (1 << YI['Cln3'])); YE.running = true; setPlay($('ye-play'), true); };
+$('ye-step').onclick = () => { YE.running = false; setPlay($('ye-play'), false); yAdvance(); };
+$('ye-play').onclick = () => { YE.running = !YE.running; setPlay($('ye-play'), YE.running); };
+$('ye-rand').onclick = () => { let s = Math.floor(Math.random() * 2048); for (const i of YE.ko) s &= ~(1 << i); ySet(s); YE.running = true; setPlay($('ye-play'), true); };
+yBuild(); yBasins(); ySet(G1);
+
+/* ================= RBN ================= */
+const RB = {N: 12, K: 2, seed: 1, net: null, attr: null};
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function rbBuild() {
+  const r = mulberry(RB.seed * 7919 + RB.N * 31 + RB.K);
+  RB.inputs = []; RB.tables = [];
+  for (let i = 0; i < RB.N; i++) {
+    const ins = []; while (ins.length < RB.K) { const j = Math.floor(r() * RB.N); if (!ins.includes(j)) ins.push(j); }
+    RB.inputs.push(ins); RB.tables.push(Array.from({length: 1 << RB.K}, () => r() < .5 ? 1 : 0));
+  }
+  const S = 1 << RB.N, next = new Int32Array(S);
+  for (let s = 0; s < S; s++) { let o = 0; for (let i = 0; i < RB.N; i++) { let idx = 0; for (let k = 0; k < RB.K; k++) idx = idx << 1 | (s >> RB.inputs[i][k] & 1); if (RB.tables[i][idx]) o |= 1 << i; } next[s] = o; }
+  RB.next = next;
+  const dest = new Int32Array(S).fill(-1), attrs = new Map();
+  for (let s0 = 0; s0 < S; s0++) {
+    if (dest[s0] >= 0) continue;
+    const path = [], seen = new Map(); let s = s0;
+    while (dest[s] < 0 && !seen.has(s)) { seen.set(s, path.length); path.push(s); s = next[s]; }
+    let id; if (dest[s] >= 0) id = dest[s]; else { const cyc = path.slice(seen.get(s)); id = Math.min(...cyc); attrs.set(id, {len: cyc.length, size: 0, rep: id}); }
+    for (const p of path) dest[p] = id;
+  }
+  for (let s = 0; s < S; s++) attrs.get(dest[s]).size++;
+  RB.attr = [...attrs.values()].sort((a, b) => b.size - a.size);
+  rbRerun();
+}
+function rbRerun() { const S = 1 << RB.N; RB.start = Math.floor(Math.random() * S); RB.start2 = RB.start ^ (1 << Math.floor(Math.random() * RB.N)); rbDraw(); }
+function rbDraw() {
+  const [c, w, h] = fit($('rb-st')); c.clearRect(0, 0, w, h);
+  const T = 30, half = (w - 30) / 2, cw = Math.min(22, (half - 10) / RB.N), rh = (h - 26) / T;
+  let a = RB.start, b = RB.start2, diffs = 0;
+  c.font = '11px Archivo, sans-serif'; c.fillStyle = TH.mut; c.textAlign = 'left'; c.textBaseline = 'top';
+  c.fillText('Run A', 0, 0); c.fillText('Run B (one gene flipped at the start)', half + 20, 0);
+  for (let t = 0; t < T; t++) {
+    for (let i = 0; i < RB.N; i++) {
+      const va = a >> i & 1, vb = b >> i & 1, d = va !== vb;
+      c.fillStyle = va ? TH.acc : TH.grid; c.fillRect(i * cw, 18 + t * rh, cw - 1, rh - 1);
+      c.fillStyle = d ? TH.c3 : vb ? TH.acc : TH.grid; c.fillRect(half + 20 + i * cw, 18 + t * rh, cw - 1, rh - 1);
+    }
+    if (t === T - 1) { let x = a ^ b; while (x) { diffs += x & 1; x >>= 1; } }
+    a = RB.next[a]; b = RB.next[b];
+  }
+  const S = 1 << RB.N;
+  const el = $('rb-bars'); el.innerHTML = '';
+  RB.attr.slice(0, 40).forEach(at => {
+    const d = document.createElement('div'); d.className = 'bar'; const pct = 100 * at.size / S;
+    d.innerHTML = `<div class="track"><div class="fill" style="width:${pct}%"></div></div><b>${pct.toFixed(1)}%</b><div class="nm">${at.len === 1 ? 'fixed point' : 'cycle of length ' + at.len} · basin ${at.size.toLocaleString('en-GB')} states</div>`;
+    el.appendChild(d);
+  });
+  const maxLen = Math.max(...RB.attr.map(x => x.len));
+  $('rb-sum').textContent = `${RB.attr.length} attractor${RB.attr.length > 1 ? 's' : ''} in ${S.toLocaleString('en-GB')} states · √N ≈ ${Math.sqrt(RB.N).toFixed(1)}`;
+  const regime = RB.K === 1 ? 'Ordered (frozen)' : RB.K === 2 ? 'Critical (the edge of chaos)' : 'Chaotic';
+  $('rb-status').textContent = regime; $('rb-status').className = 'status ' + (RB.K === 2 ? 'ok' : 'no');
+  $('rb-sub').textContent = `After 30 steps the two runs differ in ${diffs} of ${RB.N} genes. Longest cycle: ${maxLen} step${maxLen > 1 ? 's' : ''}. Individual networks vary a lot; try a few.`;
+}
+bindSlider('rb-N', v => v, v => { RB.N = v; if (RB.next) rbBuild(); });
+bindSlider('rb-K', v => v, v => { RB.K = v; if (RB.next) rbBuild(); });
+$('rb-new').onclick = () => { RB.seed++; rbBuild(); };
+$('rb-rerun').onclick = rbRerun;
+function boolMode(m) {
+  $('yeast-ui').hidden = m !== 'yeast'; $('rbn-ui').hidden = m !== 'rbn';
+  $('bm-yeast').setAttribute('aria-pressed', m === 'yeast'); $('bm-rbn').setAttribute('aria-pressed', m === 'rbn');
+  if (m === 'rbn') { if (!RB.next) rbBuild(); else rbDraw(); }
+}
+$('bm-yeast').onclick = () => boolMode('yeast'); $('bm-rbn').onclick = () => boolMode('rbn');
+
+/* ================= TABS + LOOP ================= */
+let tab = 'toggle';
+const tabs = ['toggle', 'repress', 'chain', 'bool'];
+function showTab(t) {
+  tab = t;
+  for (const x of tabs) { $('p-' + x).hidden = x !== t; $('t-' + x).setAttribute('aria-selected', x === t); }
+  if (t === 'bool' && !$('rbn-ui').hidden) rbDraw();
+  history.replaceState(null, '', '#' + t);
+}
+tabs.forEach(t => $('t-' + t).onclick = () => showTab(t));
+document.querySelector('.tabs').addEventListener('keydown', e => {
+  const i = tabs.indexOf(tab); if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const j = (i + (e.key === 'ArrowRight' ? 1 : 3)) % 4; showTab(tabs[j]); $('t-' + tabs[j]).focus(); }
+});
+let yAcc = 0, last = performance.now();
+function loop(now) {
+  const dt = Math.min(50, now - last); last = now;
+  if (tab === 'toggle') { if (TG.running) tgAdvance(0.06); tgDraw(); }
+  else if (tab === 'repress') { if (RP.running) rpAdvance(0.12); rpDraw(); }
+  else if (tab === 'chain') { if (CH.running) chAdvance(0.15); chDraw(); }
+  else if (tab === 'bool' && !$('yeast-ui').hidden) { if (YE.running) { yAcc += dt; if (yAcc > 450) { yAcc = 0; yAdvance(); if (yStep(YE.state) === YE.state) { YE.running = false; setPlay($('ye-play'), false); } } } yDraw(); }
+  requestAnimationFrame(loop);
+}
+readTheme();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readTheme);
+if (tabs.includes(location.hash.slice(1))) showTab(location.hash.slice(1));
+window.__gc = {TG, RP, CH, YE, RB, showTab, tgFixed, rpOsc, secThr, tgAdvance, rpAdvance, chAdvance, yBasins, boolMode};
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
